@@ -49,6 +49,9 @@ try{localStorage.setItem('baanHome',HOME)}catch(e){}
 U.searchParams.delete('mine');if((U.searchParams.get('room')||'').length<6)U.searchParams.set('room',HOME);
 history.replaceState(null,'',U);const HERE=U.searchParams.get('room');
 </script>
+<script>
+{const lib=window.supabase;window.supabase={...lib,createClient:(...a)=>window.SB=lib.createClient(...a)}}
+</script>
 <script src="net.js"></script>
 <script>
 const $=id=>document.getElementById(id),g=$('cv').getContext('2d');
@@ -89,12 +92,17 @@ function keep(){try{localStorage.setItem('baanFriends',JSON.stringify(pals))}cat
 function addFriend(){let code=HERE;if(HERE===HOME){const v=prompt('วางลิงก์บ้านของเพื่อน');if(!v)return;try{code=new URL(v.trim()).searchParams.get('room')}catch(e){code=null}}
  if(!code||code.length<6||code===HOME){$('status').textContent='ลิงก์บ้านเพื่อนไม่ถูกต้อง';return}
  const name=(prompt('ตั้งชื่อเพื่อนคนนี้')||'').trim().slice(0,14);if(!name)return;pals=pals.filter(f=>f.code!==code).concat({code,name});keep()}
-function showFriends(){$('friends').textContent='';const here=pals.find(f=>f.code===HERE),w=document.createElement('b');
+const online={},watched={};
+// แต่ละคนประกาศตัวในช่องบ้านของตัวเอง เพื่อนคอยฟังช่องนั้น
+function watch(code){if(!window.SB||watched[code])return;const ch=watched[code]=SB.channel('online-'+code);
+ ch.on('presence',{event:'sync'},()=>{online[code]=Object.keys(ch.presenceState()).length>0;showFriends()})
+  .subscribe(st=>{if(st==='SUBSCRIBED'&&code===HOME)ch.track({on:true})})}
+function showFriends(){watch(HOME);$('friends').textContent='';const here=pals.find(f=>f.code===HERE),w=document.createElement('b');
  w.textContent=HERE===HOME?'บ้านของฉัน':'กำลังเยี่ยมบ้าน'+(here?here.name:'เพื่อน');$('friends').append(w);
  if(HERE!==HOME)btn('กลับบ้าน',()=>visit(HOME));
  btn('คัดลอกลิงก์บ้านฉัน',()=>{const link=location.origin+location.pathname+'?room='+HOME;navigator.clipboard.writeText(link).then(()=>$('status').textContent='คัดลอกแล้ว ส่งให้เพื่อนได้เลย',()=>prompt('คัดลอกลิงก์นี้',link))});
  if(!here)btn(HERE===HOME?'เพิ่มเพื่อน':'บันทึกเป็นเพื่อน',addFriend);
- for(const f of pals)if(f.code!==HERE)btn('ไปหา'+f.name,()=>visit(f.code));
+ for(const f of pals){watch(f.code);if(f.code!==HERE)btn((online[f.code]?'🟢 ':'⚪ ')+'ไปหา'+f.name+(online[f.code]?' (ออนไลน์)':' (ออฟไลน์)'),()=>visit(f.code))}
  if(here)btn('ลบออกจากรายชื่อ',()=>{pals=pals.filter(f=>f!==here);keep()})}
 showFriends();if(HERE!==HOME)$('tools').hidden=true;
 function build(c){if(HERE!==HOME)return;if(!ready){$('status').textContent='กำลังโหลดบ้าน รอสักครู่';return}
