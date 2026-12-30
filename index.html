@@ -33,7 +33,7 @@ select,input,button{font:inherit;color:var(--ink);background:var(--card);border:
 <div class="row" id="friends"></div>
 <div class="row" id="ask" role="alert" hidden></div>
 <div class="row" id="needs"></div>
-<canvas id="cv" width="640" height="440" aria-label="บ้าน"></canvas>
+<canvas id="cv" width="640" height="560" aria-label="บ้าน"></canvas>
 <div class="row"><button id="auto" aria-pressed="false">ใช้ชีวิตเอง: ปิด</button></div>
 <div class="row" id="tools" aria-label="โหมดสร้างบ้าน"></div>
 <div class="row" id="acts"></div>
@@ -73,7 +73,7 @@ let me={name:'',c:0,x:320,y:230,say:'',t:0},money=100,use=null,busy=0,room=null,
 try{const s=JSON.parse(localStorage.getItem('baan'));if(s){Object.assign(me,s.me,{say:'',t:0});money=s.money;for(const k in needs)needs[k][1]=s.n[k]}}catch(e){}
 $('name').value=me.name;
 for(const k in needs){const d=document.createElement('label');d.className='need';d.textContent=needs[k][0];const m=document.createElement('meter');m.id=k;m.min=0;m.max=100;m.low=30;m.high=60;m.optimum=100;d.append(m);$('needs').append(d)}
-const W=16,H=11,cell=(x,y)=>Math.max(0,Math.min(H-1,y/40|0))*W+Math.max(0,Math.min(W-1,x/40|0)),mid=c=>({x:c%W*40+20,y:(c/W|0)*40+20});
+const W=24,H=18,cell=(x,y)=>Math.max(0,Math.min(H-1,y/40|0))*W+Math.max(0,Math.min(W-1,x/40|0)),mid=c=>({x:c%W*40+20,y:(c/W|0)*40+20});
 const floors={'.':'#e3b97f','1':'#a9d4e8','2':'#f2c1ce','3':'#b7dba8','#':'#6b5b52'};
 let house='.'.repeat(W*H),db=null,ready=true,path=[],tool='walk',picked=null,dirty=false,saving=false;
 // ชื่อ,ทรง,ราคา,สี
@@ -87,7 +87,9 @@ const cat=[];for(const k in groups)for(const r of groups[k].split('|')){const[n,
 let extras=[];const rug=e=>cat[e.t].t==='rug',exAt=(c,flat)=>extras.find(e=>e.c===c&&(flat===undefined||rug(e)===flat)),block=c=>itemAt(c)||exAt(c,false);
 const itemAt=c=>items.find(i=>cell(i.x,i.y)===c);
 function pack(){return{f:extras.map(e=>e.t+'.'+e.c).join(),cells:house,items:items.map(i=>cell(i.x,i.y))}}
-function unpack(d){if(!d||typeof d.cells!=='string'||d.cells.length!==W*H)return;house=d.cells;extras=String(d.f||'').split(',').filter(Boolean).map(v=>{const[t,c]=v.split('.').map(Number);return{t,c}}).filter(e=>cat[e.t]&&e.c>=0&&e.c<W*H);(d.items||[]).forEach((c,n)=>{if(items[n]&&c>=0&&c<W*H)Object.assign(items[n],mid(c|0))})}
+function grow(d){if(!d||typeof d.cells!=='string'||d.cells.length!==176)return d;const m=c=>(c/16|0)*W+c%16,a=Array(W*H).fill('.');
+ [...d.cells].forEach((v,c)=>a[m(c)]=v);return{cells:a.join(''),items:(d.items||[]).map(m),f:String(d.f||'').split(',').filter(Boolean).map(v=>{const[t,c]=v.split('.').map(Number);return t+'.'+m(c)}).join()}}
+function unpack(d){d=grow(d);if(!d||typeof d.cells!=='string'||d.cells.length!==W*H)return;house=d.cells;extras=String(d.f||'').split(',').filter(Boolean).map(v=>{const[t,c]=v.split('.').map(Number);return{t,c}}).filter(e=>cat[e.t]&&e.c>=0&&e.c<W*H);(d.items||[]).forEach((c,n)=>{if(items[n]&&c>=0&&c<W*H)Object.assign(items[n],mid(c|0))})}
 try{unpack(JSON.parse(localStorage.getItem('baanHouse:'+HERE)))}catch(e){}
 async function save(){dirty=true;try{localStorage.setItem('baanHouse:'+HERE,JSON.stringify(pack()))}catch(e){}
  if(!db||saving)return;saving=true;while(dirty){dirty=false;try{await db.doc('house/main').set(pack())}catch(e){$('status').textContent='บันทึกบ้านออนไลน์ไม่ได้ คุณอาจมีสิทธิ์ดูอย่างเดียว';break}}saving=false}
@@ -141,7 +143,7 @@ function build(c){if(c<0)return;if(HERE!==HOME)return;if(!ready){$('status').tex
  const cost=tool==='#'?2:tool==='.'?0:1;if(money<cost){$('status').textContent='เงินไม่พอ ไปทำงานก่อน';return}
  money-=cost;house=house.slice(0,c)+tool+house.slice(c+1);save()}
 for(const it of items){const b=document.createElement('button');b.textContent=it.i+' '+it.n;b.onclick=()=>go(it);$('acts').append(b)}
-const at=e=>{const[X,Y]=mouse(e),u=(X-OX)/S,v=(Y-OY)*2/S,x=(u+v)/2,y=(v-u)/2;return x<0||y<0||x>=640||y>=440?-1:cell(x,y)};
+const at=e=>{const[X,Y]=mouse(e),u=(X-OX)/S,v=(Y-OY)*2/S,x=(u+v)/2,y=(v-u)/2;return x<0||y<0||x>=W*40||y>=H*40?-1:cell(x,y)};
 const hitItem=e=>{const[X,Y]=mouse(e);return items.find(i=>{const q=P(i.x,i.y);return Math.abs(q[0]-X)<26&&Y>q[1]-52&&Y<q[1]+14})};
 let down=false;
 $('cv').onpointerdown=e=>{if(tool==='walk')return;down=tool!=='move'&&!tool.startsWith('buy:');build(at(e))};
@@ -207,10 +209,11 @@ function person(p,mine){const moved=p.px!==undefined&&Math.hypot(p.x-p.px,p.y-p.
  if(fx){g.font='600 18px Mali,sans-serif';g.textAlign='center';g.fillStyle=a==='clean'?'#2f9fd0':a==='job'?'#2e7d46':'#7a4ea3';
   fx.forEach((ch,n)=>{const k=(T/1500+n/3)%1;g.globalAlpha=1-k;g.fillText(ch,p.x+(n-1)*18,p.y-30-k*34)});g.globalAlpha=1}
  label(p.name||(mine?'คุณ':'ผู้เล่น'),p.x,p.y+43);
- if(p.say&&T-p.at<6000){g.font='20px Mali,sans-serif';const w=Math.min(g.measureText(p.say).width+22,440),x=Math.max(w/2,Math.min(640-w/2,p.x)),y=Math.max(4,p.y-92);
+ if(p.say&&T-p.at<6000){g.font='20px Mali,sans-serif';const w=Math.min(g.measureText(p.say).width+22,440),x=p.x,y=p.y-92;
   R(x-w/2,y,w,32,'#fff',12);g.fillStyle='#1d3a40';g.textAlign='center';g.fillText(p.say,x,y+22,420)}}
 const S=.59,OX=262,OY=96,P=(x,y,z=0)=>[(x-y)*S+OX,(x+y)*S/2+OY-z];
-const mouse=e=>{const r=$('cv').getBoundingClientRect();return[(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*440/r.height]};
+let zoom=1.6,Z=1.6,CX=320,CY=240;
+const mouse=e=>{const r=$('cv').getBoundingClientRect();return[((e.clientX-r.left)*640/r.width-320)/Z+CX,((e.clientY-r.top)*560/r.height-280)/Z+CY]};
 function poly(pts,c){g.fillStyle=c;g.beginPath();pts.forEach((q,n)=>n?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fill()}
 // กล่อง 3 มิติ: กึ่งกลาง x,y กว้าง w ลึก d สูง h ลอยจากพื้น z
 function box(x,y,w,d,h,c,z=0){const a=x-w/2,b=y-d/2,e=x+w/2,f=y+d/2,t=z+h;
@@ -250,12 +253,16 @@ function furn(f,x,y){const c=f.c,B=(dx,dy,w,d,h,k=c,z=0)=>box(x+dx,y+dy,w,d,h,k,
  plant(){legs(14,7,22);for(const z of[8,22]){B(0,0,34,18,2,c,z);for(const i of[-9,9]){B(i,0,8,8,7,'#b5603c',z+2);B(i,0,11,11,8,'#4c9a5f',z+9)}}}})[f.t]()}
 const hour=()=>Date.now()%600000/25000; // 1 วันในเกม = 10 นาที
 const night=h=>h<5||h>=20?.5:h<7?(7-h)/4:h>=18?(h-18)/4:0;
-function draw(){const sky=g.createLinearGradient(0,0,0,440);sky.addColorStop(0,'#bfe3f2');sky.addColorStop(1,'#e8f3ef');g.fillStyle=sky;g.fillRect(0,0,640,440);
- poly([P(0,440),P(640,440),P(640,440,-14),P(0,440,-14)],'#8a6a4a');poly([P(640,0),P(640,440),P(640,440,-14),P(640,0,-14)],'#6f5238');
+function draw(){const sky=g.createLinearGradient(0,0,0,440);sky.addColorStop(0,'#bfe3f2');sky.addColorStop(1,'#e8f3ef');g.fillStyle=sky;g.fillRect(0,0,640,560);
+ const WW=W*40,HH=H*40;
+ // กล้อง: zoom 0 = เห็นทั้งหลัง, ค่าอื่น = ตามตัวละคร
+ Z=zoom||Math.min(620/((WW+HH)*S),480/((WW+HH)*S/2+80));[CX,CY]=zoom?P(me.x,me.y,20):P(WW/2,HH/2,30);
+ g.setTransform(Z,0,0,Z,320-CX*Z,280-CY*Z);
+ poly([P(0,HH),P(WW,HH),P(WW,HH,-14),P(0,HH,-14)],'#8a6a4a');poly([P(WW,0),P(WW,HH),P(WW,HH,-14),P(WW,0,-14)],'#6f5238');
  for(let c=0;c<W*H;c++){const x=c%W*40,y=(c/W|0)*40,t=house[c]==='#'?'.':house[c],q=[P(x,y),P(x+40,y),P(x+40,y+40),P(x,y+40)];
   poly(q,floors[t]||floors['.']);if((c%W+(c/W|0))%2)poly(q,t==='.'?'#0000000c':'#ffffff40');if(tool!=='walk'){g.strokeStyle='#0004';g.stroke()}}
- if(floors['.']!=='#a8d488'){poly([P(0,0),P(640,0),P(640,0,80),P(0,0,80)],'#f4e6d3');poly([P(0,0),P(0,440),P(0,440,80),P(0,0,80)],'#e3cfb8');
-  for(const x of[150,430])poly([P(x,0,26),P(x+70,0,26),P(x+70,0,62),P(x,0,62)],'#9fd4ef');poly([P(0,160,26),P(0,240,26),P(0,240,62),P(0,160,62)],'#8cc4e0')}
+ if(floors['.']!=='#a8d488'){poly([P(0,0),P(WW,0),P(WW,0,80),P(0,0,80)],'#f4e6d3');poly([P(0,0),P(0,HH),P(0,HH,80),P(0,0,80)],'#e3cfb8');
+  for(const x of[150,430,720])poly([P(x,0,26),P(x+70,0,26),P(x+70,0,62),P(x,0,62)],'#9fd4ef');poly([P(0,160,26),P(0,240,26),P(0,240,62),P(0,160,62)],'#8cc4e0')}
  for(const e of extras)if(rug(e)){const q=mid(e.c);furn(cat[e.t],q.x,q.y)}
  const things=[];
  for(const e of extras)if(!rug(e)){const q=mid(e.c);things.push({d:q.x+q.y,f(){const[X,Y]=P(q.x,q.y);O(X,Y+2,22,10,e===picked?'#e4577a88':'#0002');furn(cat[e.t],q.x,q.y)}})}
@@ -264,8 +271,9 @@ function draw(){const sky=g.createLinearGradient(0,0,0,440);sky.addColorStop(0,'
    if([me,...others].some(q=>q.a===i.k))g.translate(0,Math.sin(performance.now()/90)*1.5);solid[i.k](i.x,i.y);g.restore();label(i.n,X,Y+30)}});
  for(const p of[me,...others])things.push({d:p.x+p.y+1,f(){const[X,Y]=P(p.x,p.y);g.save();g.translate(X-p.x,Y-17-p.y);person(p,p===me);g.restore()}});
  things.sort((a,b)=>a.d-b.d).forEach(t=>t.f());
- const h=hour(),n=night(h);if(n){g.fillStyle=`rgba(14,20,62,${n})`;g.fillRect(0,0,640,440);g.save();g.globalCompositeOperation='lighter';
+ const h=hour(),n=night(h);if(n){g.fillStyle=`rgba(14,20,62,${n})`;g.save();g.setTransform(1,0,0,1,0,0);g.fillRect(0,0,640,560);g.restore();g.save();g.globalCompositeOperation='lighter';
   for(const e of extras)if(cat[e.t].t==='lamp'){const q=mid(e.c),[X,Y]=P(q.x,q.y,50),r=g.createRadialGradient(X,Y,4,X,Y,90);r.addColorStop(0,`rgba(255,200,90,${n})`);r.addColorStop(1,'rgba(255,200,90,0)');g.fillStyle=r;g.fillRect(X-90,Y-90,180,180)}g.restore()}
+ g.setTransform(1,0,0,1,0,0);
  label((n>.25?'🌙 กลางคืน ':'☀️ กลางวัน ')+String(h|0).padStart(2,'0')+':00',80,28)}
 let auto=false,wait=1;const skip={};
 $('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-pressed',auto);$('auto').textContent='ใช้ชีวิตเอง: '+(auto?'เปิด':'ปิด');if(auto){setTool('walk');wait=0}};
@@ -334,6 +342,8 @@ panels.shop.append(chips,goods,done);category(Object.keys(groups)[0]);
 panels.pal.append($('friends'));panels.me.append($('name').parentNode);$('name').parentNode.classList.add('wide');$('needs').before($('money'));
 const needIcon={hunger:'🍔',energy:'⚡',clean:'🫧',fun:'🎈',social:'💬'};for(const k in needs)$(k).before(needIcon[k]+' ');
 if(HERE!==HOME)tabBtn.build.hidden=tabBtn.shop.hidden=true;
+const cam=el('div','row');for(const[t,f]of[['➕ ซูมเข้า',()=>zoom=Math.min(2.4,(zoom||1)+.3)],['➖ ซูมออก',()=>zoom=Math.max(1,(zoom||1)-.3)],['🗺️ ดูทั้งบ้าน',()=>zoom=0],['🧍 ตามตัวฉัน',()=>zoom=1.6]]){const b=el('button','',t);b.onclick=f;cam.append(b)}
+tabs.before(cam);
 show('play');$('status').textContent='แตะพื้นเพื่อเดิน แตะรูปเพื่อทำกิจกรรม';
 </script>
 </body>
