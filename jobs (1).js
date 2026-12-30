@@ -1,0 +1,84 @@
+// ระบบอาชีพ: สถานที่ทำงาน ตารางเวลา NPC และงานของผู้เล่น
+// สถานที่: ชื่อ,ไอคอน,สีอาคาร,สีพื้น,กะเริ่ม(คั่น /),ลูกค้า,อุปกรณ์
+const PLACES={hos:['โรงพยาบาล','🏥','#e8eef2','#dcebf0','7/15/23','คนไข้','🛏️'],police:['สถานีตำรวจ','🚓','#4a6fa5','#cfd6e0','6/14/22','ผู้แจ้งเหตุ','🗄️'],
+fire:['สถานีดับเพลิง','🚒','#c8453a','#d9cfc8','7/19','ผู้ประสบภัย','🚒'],rest:['ร้านอาหาร','🍽️','#e59b26','#ead2b0','9/14','ลูกค้า','🍳'],
+school:['โรงเรียน','🏫','#e4c04f','#e3d6b0','8','นักเรียน','📋'],office:['สำนักงาน','🏢','#8796a0','#c9d1d6','9','ลูกค้า','🖥️'],
+garage:['อู่ซ่อมรถ','🔧','#6b5b52','#b9b4ac','8','ลูกค้า','🚗'],hotel:['โรงแรม','🏨','#8a63c9','#ddd0e8','6/14/22','แขก','🛎️'],
+shop:['ซูเปอร์มาร์เก็ต','🛒','#4c9a5f','#d5e3cf','8/14','ลูกค้า','🧺'],studio:['สตูดิโอสื่อ','🎬','#e4577a','#d8c3d0','10','ผู้ชม','🎥'],
+sport:['ศูนย์กีฬา','🏟️','#3b82c4','#b8dcb0','9','สมาชิก','🥅'],depot:['ศูนย์ช่างและขนส่ง','🚚','#b9784f','#d6c6ae','7/13','ผู้รับบริการ','📦']};
+// สถานที่|อาชีพ:สีชุด:เงินต่องาน:หน้าที่ (ไอคอน+คำ คั่น ,)
+const DATA=`hos|แพทย์:#ffffff:40:🩺ตรวจร่างกาย,📋ซักประวัติ,💊สั่งจ่ายยา|พยาบาล:#8fd3ea:28:🌡️วัดไข้,💉ฉีดยา,🩹ทำแผล|ทันตแพทย์:#b7e4d8:38:🪥ขูดหินปูน,🦷อุดฟัน,🔍ตรวจช่องปาก|เภสัชกร:#d9f0c8:30:💊จัดยา,🔎ตรวจใบสั่งยา,🗣️อธิบายวิธีใช้ยา|สัตวแพทย์:#9fc7a0:34:🐶ตรวจสัตว์,💉ฉีดวัคซีน,✂️ตัดเล็บสัตว์
+police|ตำรวจ:#2f4a7a:28:📻รับแจ้งเหตุ,🔦ตรวจตรา,📝ลงบันทึกประจำวัน|นักสืบ:#6b5540:34:🔍หาหลักฐาน,🗂️วิเคราะห์แฟ้มคดี,🗣️สอบปากคำ
+fire|นักดับเพลิง:#c8453a:30:🧯ซ้อมดับไฟ,🪜ตรวจบันได,🚿ม้วนสายฉีดน้ำ
+rest|เชฟ:#ffffff:32:🔪หั่นวัตถุดิบ,🍳ปรุงอาหาร,🍽️จัดจานส่งเสิร์ฟ|พ่อครัว:#f4e6d3:26:🥕ล้างผัก,🥩หมักเนื้อ,🍲ต้มน้ำซุป|พนักงานเสิร์ฟ:#333333:18:📝รับออร์เดอร์,🍽️เสิร์ฟอาหาร,🧽เช็ดโต๊ะ|บาริสต้า:#4c7a5a:20:☕ชงกาแฟ,🥛ตีฟองนม,🧾คิดเงิน
+school|ครู:#b9784f:26:📚เตรียมการสอน,🧑‍🏫สอนหน้าห้อง,✏️ตรวจการบ้าน|ผู้อำนวยการโรงเรียน:#3c4a57:45:🏫เดินตรวจห้องเรียน,📑อนุมัติเอกสาร,🎤ประชุมครู|บรรณารักษ์:#8a63c9:22:📚จัดหนังสือ,🔖ให้ยืมหนังสือ,🔎ช่วยค้นข้อมูล
+office|พนักงานบริษัท:#6d8fd6:22:⌨️พิมพ์รายงาน,📧ตอบอีเมล,📞รับโทรศัพท์|ผู้จัดการ:#3b4a63:36:📊ประชุมทีม,✅มอบหมายงาน,📝ประเมินผลงาน|ผู้บริหาร:#222831:55:📈วางกลยุทธ์,✍️เซ็นสัญญา,🤝พบนักลงทุน|นักบัญชี:#7a8a99:30:🧮คำนวณบัญชี,🧾ตรวจใบเสร็จ,📉ปิดงบ|นักธุรกิจ:#4a3b63:40:🤝เจรจาการค้า,💼เสนอโครงการ,📞ติดต่อคู่ค้า
+garage|ช่างซ่อมรถ:#41658a:28:🔍ตรวจสภาพรถ,🔧ซ่อมเครื่องยนต์,🛞เปลี่ยนอะไหล่
+hotel|พนักงานต้อนรับโรงแรม:#8a2f4a:20:🛎️ต้อนรับแขก,🔑เช็กอิน,📞รับจองห้อง|แม่บ้านโรงแรม:#f2c1ce:18:🛏️ปูเตียง,🧹ดูดฝุ่น,🧺เปลี่ยนผ้าเช็ดตัว
+shop|พนักงานขาย:#4c9a5f:18:📦เติมสินค้า,🧾คิดเงิน,🗣️แนะนำสินค้า|เจ้าของร้านค้า:#c99a6b:35:📋เช็กสต็อก,💰นับรายได้,🚚สั่งของ|เจ้าหน้าที่รักษาความปลอดภัย:#33415c:20:👀เฝ้าระวัง,🔦เดินตรวจ,📹ดูกล้องวงจรปิด
+studio|นักร้อง:#e4577a:32:🎤ร้องเพลง,🎼ซ้อมเสียง,🎧อัดเพลง|นักแสดง:#d9a0a8:32:📜ท่องบท,🎭เข้าฉาก,💄แต่งหน้า|นักเต้น:#ff8fb1:28:💃ซ้อมเต้น,🎶คิดท่า,🧘ยืดเส้น|ยูทูบเบอร์:#e8743b:26:📹ถ่ายคลิป,✂️ตัดต่อ,📤อัปโหลด|นักข่าว:#5d8a86:26:📰เขียนข่าว,🎙️สัมภาษณ์,📺รายงานสด|ช่างภาพ:#555555:26:📷ถ่ายภาพ,💡จัดไฟ,🖼️แต่งภาพ
+sport|นักกีฬา:#ffd36b:30:🏃วิ่งวอร์ม,⚽ซ้อมยิง,🏋️ยกน้ำหนัก|เทรนเนอร์:#2f9fd0:26:🏋️สอนท่าออกกำลัง,⏱️จับเวลา,📋จัดโปรแกรมฝึก|โค้ชกีฬา:#e55039:32:📣สั่งซ้อม,🗒️วางแผนเกม,👏ให้กำลังใจ
+depot|ช่างไฟฟ้า:#e5b82e:28:⚡ตรวจวงจร,🔌เดินสายไฟ,💡เปลี่ยนหลอดไฟ|ช่างประปา:#3b82c4:26:🚰ซ่อมก๊อก,🔧ต่อท่อ,🪠แก้ท่อตัน|คนงานก่อสร้าง:#e59b26:24:🧱ก่ออิฐ,🔨ตอกตะปู,📏วัดระยะ|คนสวน:#6aa84f:18:🌱ปลูกต้นไม้,✂️ตัดแต่งกิ่ง,💧รดน้ำ|พนักงานทำความสะอาด:#8fb8b4:16:🧹กวาดพื้น,🧽ถูพื้น,🗑️เก็บขยะ|คนขับแท็กซี่:#f2c230:22:🚕รับผู้โดยสาร,🗺️วางเส้นทาง,🧽เช็ดรถ|คนขับรถบัส:#2e7d46:24:🚌ตรวจรถ,🎫ตรวจตั๋ว,🛑จอดรับส่ง|พนักงานส่งสินค้า:#b5603c:20:📦แพ็กพัสดุ,🛵ขนของขึ้นรถ,✍️ให้เซ็นรับ`;
+const JOBS=[];for(const line of DATA.split('\n')){const[pl,...js]=line.split('|');for(const j of js){const[n,col,pay,d]=j.split(':');JOBS.push({n,pl,col,pay:+pay,duty:d.split(',')})}}
+JOBS.forEach(j=>{const same=JOBS.filter(x=>x.pl===j.pl),sh=PLACES[j.pl][4].split('/').map(Number);j.i=same.indexOf(j);j.start=sh[j.i<2?0:(j.i-1)%sh.length]});
+const LADDER={'แพทย์':['แพทย์ฝึกหัด','แพทย์ประจำบ้าน','แพทย์ทั่วไป','แพทย์อาวุโส','หัวหน้าแพทย์'],'เชฟ':['ผู้ช่วยครัว','พ่อครัว','เชฟ','หัวหน้าเชฟ','เชฟผู้บริหาร']};
+const title=(j,l)=>(LADDER[j.n]||[j.n+'ฝึกหัด',j.n,j.n+'ชำนาญการ',j.n+'อาวุโส','หัวหน้า'+j.n])[l];
+const NEED=[0,5,12,22,35],level=x=>NEED.filter(v=>x>=v).length-1;
+// ---- ตารางชีวิตของ NPC (คำนวณจากนาฬิกาเกม ทุกคนจึงเห็นตรงกัน) ----
+function state(j){const t=(hour()-j.start+24)%24; // ชั่วโมงนับจากเข้างาน (กะ 8 ชม.)
+ if(t<8)return Math.floor(t)===3+j.i%2?'lunch':'work';
+ if(t>=23)return'go';if(t<9)return'back';return t<13?'free':'sleep'}
+const WORKPLACE=HERE.startsWith('work-')?HERE.slice(5):null,pk=Object.keys(PLACES);
+const spot=n=>{const col=[0,3,6,16,19,22][n%6],row=n<6?6:9;return{pl:pk[n],col,row,x:(col+1)*40,y:(row+1)*40,door:(row+2)*W+col,code:'work-'+pk[n],name:PLACES[pk[n]][0]}};
+const spots=pk.map((_,n)=>spot(n));
+let job=null;try{job=JSON.parse(localStorage.getItem('baanJob'))}catch(e){}
+if(job&&!JOBS.some(j=>j.n===job.n))job=null;
+const myJob=()=>job&&JOBS.find(j=>j.n===job.n);
+const keepJob=()=>{try{localStorage.setItem('baanJob',JSON.stringify(job))}catch(e){}};
+let task=null,taskEnd=0;
+const POSE=['job','hunger','clean','fun'];
+function emoji(e,x,y,size=24){g.font=size+'px sans-serif';g.textAlign='center';g.fillStyle='#000';g.fillText(e,x,y)}
+const dutyNow=j=>j.duty[(Math.floor(performance.now()/8000)+j.i)%3];
+function worker(t,j,x,y,doing){t.push({d:x+y,f(){const[X,Y]=P(x,y),p={x:X,y:Y-17,col:j.col,g:j.i%2?'m':'f',name:j.n,say:'',a:doing?POSE[j.duty.indexOf(doing)]:''};person(p,false);
+ if(doing){const icon=Array.from(doing.split(/(?=[\u0E00-\u0E7F])/)[0]).join('');emoji(icon,X+24,Y-20+Math.sin(performance.now()/150)*4);label(doing.slice(icon.length),X,Y+44)}}})}
+// ---- ในสถานที่ทำงาน ----
+const station=i=>({x:140+(i%3)*320,y:130+Math.floor(i/3)*260});
+function workThings(t){const pl=PLACES[WORKPLACE],list=JOBS.filter(j=>j.pl===WORKPLACE);
+ for(const j of list){const s=station(j.i);if(state(j)!=='work')continue;const doing=dutyNow(j);
+  t.push({d:s.x+s.y+30,f(){box(s.x+55,s.y-5,50,34,18,'#c9b8a4');const[X,Y]=P(s.x+55,s.y-5,30);emoji(pl[6],X,Y,28)}});
+  worker(t,j,s.x,s.y,doing);
+  const c={x:s.x+85,y:s.y+45};t.push({d:c.x+c.y,f(){const[X,Y]=P(c.x,c.y);person({x:X,y:Y-17,c:(j.i+2)%5,g:j.i%2?'f':'m',name:pl[5],say:'',a:''},false)}})}
+ const q=mid(EXIT);t.push({d:q.x+q.y-40,f(){const[X,Y]=P(q.x,q.y);box(q.x,q.y,38,38,2,'#b5603c');label('🚪 ออกไปเมือง',X,Y+28)}})}
+if(WORKPLACE){floors['.']=PLACES[WORKPLACE][3];for(const b of $('friends').querySelectorAll('b'))b.textContent=PLACES[WORKPLACE][0];zoom=1.2}
+// ---- ในเมือง: อาคาร คนเดินไปทำงาน คนพักผ่อน ----
+const oldTown=townThings,oldLot=lotAt;
+townThings=t=>{oldTown(t);
+ for(const s of spots){const pl=PLACES[s.pl];t.push({d:s.x+s.y,f(){box(s.x,s.y,76,76,44,pl[2]);box(s.x,s.y,84,84,7,'#f4f4f4',44);box(s.x,s.y+39,18,2,26,'#4a3b32');const[X,Y]=P(s.x,s.y,62);emoji(pl[1],X,Y,28);label(s.name,X,Y+18)}})}
+ const T=hour();
+ JOBS.forEach((j,n)=>{const st=state(j);if(st==='work'||st==='sleep')return;const s=spots[pk.indexOf(j.pl)],door=mid(s.door),home={x:60+(n*137)%840,y:(n%2?520:200)+(n%3)*12};
+  const walk=(a,b)=>{const k=T%1,x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;worker(t,j,x,y,'')};
+  if(st==='go')walk(home,door);else if(st==='back')walk(door,home);else worker(t,j,300+(n*89)%340,250+(n*53)%240,'')})};
+lotAt=e=>{if(!TOWN)return;const[X,Y]=mouse(e),s=spots.find(s=>{const q=P(s.x,s.y,30);return Math.abs(q[0]-X)<42&&Math.abs(q[1]-Y)<40});return s||oldLot(e)};
+if(TOWN){trees.length=0;const a=[...house];for(let y=6;y<11;y++)for(let x=0;x<W;x++)if(x<8||x>=16)a[y*W+x]='.';for(const s of spots)for(const i of[0,1])for(const j of[0,1])a[(s.row+j)*W+s.col+i]='#';house=a.join('');
+ const s=spots.find(s=>s.code===(typeof from==='string'?from:''));if(s)Object.assign(me,mid(s.door))}
+// ---- แท็บอาชีพของผู้เล่น ----
+const panel=el('div','row'),info=el('div','wide'),btns=el('div','row wide'),list=el('div','grid');
+panels.job=panel;tabBtn.job=el('button','','<i>💼</i>อาชีพ');tabBtn.job.onclick=()=>{show('job');render()};tabs.append(tabBtn.job);panel.append(info,btns,list);panel.hidden=true;$('status').before(panel);
+const act=(t,f)=>{const b=el('button');b.textContent=t;b.onclick=f;btns.append(b)};
+const msg=t=>$('status').textContent=t;
+function interview(j){ask('สัมภาษณ์งาน'+j.n+': ถ้าเจองานที่ยังทำไม่เป็น คุณจะทำอย่างไร',[['ถามผู้รู้แล้วฝึกทำ',()=>{job={n:j.n,done:0};keepJob();msg('ยินดีด้วย ได้งานเป็น '+title(j,0));render()}],['ทำเดา ๆ ไปก่อน',()=>msg('ยังไม่ผ่านสัมภาษณ์ ลองสมัครใหม่ได้')]]);$('ask').scrollIntoView({block:'center'})}
+function work(){const j=myJob();if(task)return;
+ if(WORKPLACE!==j.pl)return msg('ต้องไปที่'+PLACES[j.pl][0]+'ก่อน');
+ if((hour()-j.start+24)%24>=8)return msg('ยังไม่ถึงกะของคุณ ('+j.start+':00 ทำ 8 ชั่วโมง)');
+ if(needs.energy[1]<15||needs.hunger[1]<10)return msg('หิวหรือเหนื่อยเกินไป กลับบ้านพักก่อน');
+ task=j.duty[job.done%3];taskEnd=performance.now()+6000;path=[];msg('กำลัง'+task+'…')}
+function render(){const j=myJob();btns.textContent='';list.textContent='';
+ if(j){const l=level(job.done);info.textContent=`${title(j,l)} (ระดับ ${l+1}) · ${PLACES[j.pl][0]} · กะ ${j.start}:00–${(j.start+8)%24}:00 · ได้งานละ ${Math.round(j.pay*(1+l*.35))}฿ · ผลงาน ${job.done}${l<4?'/'+NEED[l+1]:''}`;
+  if(WORKPLACE!==j.pl)act('🚶 ไปที่ทำงาน',()=>{location.href='?room=work-'+j.pl});else act('🛠️ ทำงาน',work);
+  act('ลาออก',()=>ask('ลาออกจาก'+j.n+'?',[['ลาออก',()=>{job=null;keepJob();render()}],['ยกเลิก']]))}
+ else{info.textContent='ตำแหน่งว่าง: แตะอาชีพเพื่อสมัคร';for(const x of JOBS){const b=el('button','card',`<i>${PLACES[x.pl][1]}</i>${x.n}<br><b>${x.pay}฿</b>`);b.onclick=()=>interview(x);list.append(b)}}}
+setInterval(()=>{const j=myJob();me.col=j&&WORKPLACE===j.pl?j.col:'';
+ if(task){if(!j||path.length){task=null;msg('หยุดงานกลางคัน')}else if(performance.now()>=taskEnd){const before=level(job.done);job.done++;const l=level(job.done),pay=Math.round(j.pay*(1+l*.35));money+=pay;keepJob();
+   needs.energy[1]=Math.max(0,needs.energy[1]-8);needs.hunger[1]=Math.max(0,needs.hunger[1]-5);task=null;msg(l>before?'🎉 เลื่อนตำแหน่งเป็น '+title(j,l):'ทำงานเสร็จ ได้ '+pay+'฿');render()}}},200);
+const oldPerson=person;person=(p,mine)=>{if(mine&&task){const keep=p.a;p.a=POSE[job.done%3];oldPerson(p,mine);p.a=keep}else oldPerson(p,mine)};
+render();

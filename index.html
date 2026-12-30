@@ -85,12 +85,12 @@ const groups={'นั่งเล่น':'โซฟา,sofa,40,#6d8fd6|เก้
 'นอกบ้าน':'ชุดโต๊ะสนาม,patio,35,#f4f4f4|ม้านั่ง,bench,20,#a8714d|ชั้นวางต้นไม้,plant,20,#c99a6b|ชั้นวางรองเท้า,low,15,#c99a6b|ชั้นวางรองเท้านอกบ้าน,low,15,#8796a0'};
 const cat=[];for(const k in groups)for(const r of groups[k].split('|')){const[n,t,price,c]=r.split(',');cat.push({n,t,price:+price,c,k})}
 let extras=[];const rug=e=>cat[e.t].t==='rug',exAt=(c,flat)=>extras.find(e=>e.c===c&&(flat===undefined||rug(e)===flat)),block=c=>itemAt(c)||exAt(c,false);
-const TOWN=HERE==='plaza-main',EXIT=(18-1)*24+3;let dest=null;
-const itemAt=c=>TOWN?undefined:items.find(i=>cell(i.x,i.y)===c);
+const TOWN=HERE==='plaza-main',NOITEMS=TOWN||HERE.startsWith('work-'),EXIT=(18-1)*24+3;let dest=null;
+const itemAt=c=>NOITEMS?undefined:items.find(i=>cell(i.x,i.y)===c);
 function pack(){return{f:extras.map(e=>e.t+'.'+e.c).join(),cells:house,items:items.map(i=>cell(i.x,i.y))}}
 function grow(d){if(!d||typeof d.cells!=='string'||d.cells.length!==176)return d;const m=c=>(c/16|0)*W+c%16,a=Array(W*H).fill('.');
  [...d.cells].forEach((v,c)=>a[m(c)]=v);return{cells:a.join(''),items:(d.items||[]).map(m),f:String(d.f||'').split(',').filter(Boolean).map(v=>{const[t,c]=v.split('.').map(Number);return t+'.'+m(c)}).join()}}
-function unpack(d){if(TOWN)return;d=grow(d);if(!d||typeof d.cells!=='string'||d.cells.length!==W*H)return;house=d.cells;extras=String(d.f||'').split(',').filter(Boolean).map(v=>{const[t,c]=v.split('.').map(Number);return{t,c}}).filter(e=>cat[e.t]&&e.c>=0&&e.c<W*H);(d.items||[]).forEach((c,n)=>{if(items[n]&&c>=0&&c<W*H)Object.assign(items[n],mid(c|0))})}
+function unpack(d){if(NOITEMS)return;d=grow(d);if(!d||typeof d.cells!=='string'||d.cells.length!==W*H)return;house=d.cells;extras=String(d.f||'').split(',').filter(Boolean).map(v=>{const[t,c]=v.split('.').map(Number);return{t,c}}).filter(e=>cat[e.t]&&e.c>=0&&e.c<W*H);(d.items||[]).forEach((c,n)=>{if(items[n]&&c>=0&&c<W*H)Object.assign(items[n],mid(c|0))})}
 try{unpack(JSON.parse(localStorage.getItem('baanHouse:'+HERE)))}catch(e){}
 async function save(){dirty=true;try{localStorage.setItem('baanHouse:'+HERE,JSON.stringify(pack()))}catch(e){}
  if(!db||saving)return;saving=true;while(dirty){dirty=false;try{await db.doc('house/main').set(pack())}catch(e){$('status').textContent='บันทึกบ้านออนไลน์ไม่ได้ คุณอาจมีสิทธิ์ดูอย่างเดียว';break}}saving=false}
@@ -99,7 +99,7 @@ function route(goals){const from=cell(me.x,me.y),prev={[from]:-1},q=[from];
   for(const n of [c-W,c+W,c%W?c-1:-1,c%W<W-1?c+1:-1])if(n>=0&&n<W*H&&!(n in prev)&&house[n]!=='#'&&!block(n)){prev[n]=c;q.push(n)}}
  return null}
 function walk(goals,it){dest=null;busy=0;const r=route(goals);if(!r){use=null;path=[];$('status').textContent='ไปไม่ถึง ลองเปิดช่องประตูในผนัง';return}use=it;path=r}
-function go(it){if(TOWN){$('status').textContent='กลับเข้าบ้านก่อนถึงจะใช้ได้';return}setTool('walk');const c=cell(it.x,it.y);walk([c+W,c-W,c%W?c-1:-1,c%W<W-1?c+1:-1].filter(n=>n>=0&&n<W*H&&house[n]!=='#'&&!block(n)),it);if(use)$('status').textContent='กำลังเดินไปที่'+it.n}
+function go(it){if(NOITEMS){$('status').textContent='กลับเข้าบ้านก่อนถึงจะใช้ได้';return}setTool('walk');const c=cell(it.x,it.y);walk([c+W,c-W,c%W?c-1:-1,c%W<W-1?c+1:-1].filter(n=>n>=0&&n<W*H&&house[n]!=='#'&&!block(n)),it);if(use)$('status').textContent='กำลังเดินไปที่'+it.n}
 function setTool(t){tool=t;picked=null;$('cv').style.touchAction=t==='walk'?'manipulation':'none';for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.t===t)}
 for(const [t,n] of [['walk','เดิน'],['#','ก่อผนัง 2฿'],['.','ทุบ/ลบพื้น'],['1','พื้นฟ้า 1฿'],['2','พื้นชมพู 1฿'],['3','พื้นเขียว 1฿'],['move','ย้ายของ']]){const b=document.createElement('button');b.textContent=n;b.dataset.t=t;b.onclick=()=>{setTool(t);path=[];use=null;busy=0;$('status').textContent=t==='walk'?'แตะเพื่อเดิน':t==='move'?'แตะเฟอร์นิเจอร์ แล้วแตะช่องใหม่':'แตะหรือลากบนบ้านเพื่อสร้าง'};$('tools').append(b)}
 setTool('walk');
@@ -145,7 +145,7 @@ function build(c){if(c<0)return;if(HERE!==HOME)return;if(!ready){$('status').tex
  money-=cost;house=house.slice(0,c)+tool+house.slice(c+1);save()}
 for(const it of items){const b=document.createElement('button');b.textContent=it.i+' '+it.n;b.onclick=()=>go(it);$('acts').append(b)}
 const at=e=>{const[X,Y]=mouse(e),u=(X-OX)/S,v=(Y-OY)*2/S,x=(u+v)/2,y=(v-u)/2;return x<0||y<0||x>=W*40||y>=H*40?-1:cell(x,y)};
-const hitItem=e=>{if(TOWN)return;const[X,Y]=mouse(e);return items.find(i=>{const q=P(i.x,i.y);return Math.abs(q[0]-X)<26&&Y>q[1]-52&&Y<q[1]+14})};
+const hitItem=e=>{if(NOITEMS)return;const[X,Y]=mouse(e);return items.find(i=>{const q=P(i.x,i.y);return Math.abs(q[0]-X)<26&&Y>q[1]-52&&Y<q[1]+14})};
 let down=false;
 $('cv').onpointerdown=e=>{if(tool==='walk')return;down=tool!=='move'&&!tool.startsWith('buy:');build(at(e))};
 $('cv').onpointermove=e=>{if(down)build(at(e))};
@@ -159,7 +159,7 @@ $('color').onclick=()=>{me.c=(me.c+1)%colors.length;sync()};
 function log(who,text){const p=document.createElement('div');p.textContent=who+': '+text;$('log').append(p);$('log').scrollTop=1e9}
 function say(){const v=$('msg').value.trim();if(!v)return;me.say=v;me.t=Date.now();me.at=performance.now();$('msg').value='';log(me.name||'ฉัน',v);needs.social[1]=Math.min(100,needs.social[1]+5);sync()}
 $('send').onclick=say;$('msg').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)say()};
-function sync(){if(room)Promise.resolve(room.presence({name:me.name,c:me.c,id:SID,g:me.g,a:me.a,x:Math.round(me.x),y:Math.round(me.y),say:me.say,t:me.t})).catch(()=>{})}
+function sync(){if(room)Promise.resolve(room.presence({name:me.name,c:me.c,id:SID,g:me.g,a:me.a,col:me.col,x:Math.round(me.x),y:Math.round(me.y),say:me.say,t:me.t})).catch(()=>{})}
 const R=(x,y,w,h,c,r=4)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},O=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()};
 const art={
  hunger(){R(-16,-30,32,48,'#dff3f0',7);R(-16,-11,32,2,'#8fb8b4');R(8,-24,3,10,'#5d8a86');R(8,-5,3,14,'#5d8a86');R(-11,-23,7,7,'#f08a6c')},
@@ -187,7 +187,7 @@ function offer(e){const[x,y]=mouse(e);
  ask('เพิ่ม '+(q.name||'ผู้เล่น')+' เป็นเพื่อน?',[['ส่งคำขอ',()=>{pending[q.sid]=1;post('req',q.sid);$('status').textContent='ส่งคำขอแล้ว รอคำตอบ'}],['ยกเลิก']]);return true}
 $('cv').oncontextmenu=e=>{e.preventDefault();offer(e)};
 function person(p,mine){const moved=p.px!==undefined&&Math.hypot(p.x-p.px,p.y-p.py)>.3;p.px=p.x;p.py=p.y;
- const T=performance.now(),a=moved?'':p.a,girl=p.g!=='m',c=colors[p.c]||colors[0],skin='#f6cda5',hair='#4a2f27';
+ const T=performance.now(),a=moved?'':p.a,girl=p.g!=='m',c=p.col||colors[p.c]||colors[0],skin='#f6cda5',hair='#4a2f27';
  const step=moved?Math.sin(T/80)*4:0,bob=moved?0:a==='fun'?-Math.abs(Math.sin(T/150))*6:Math.sin(T/500)*1.2;
  O(p.x,p.y+17,15,6,'#0003');g.save();g.translate(p.x,p.y+bob);g.scale(1.3,1.3);
  if(a==='energy')g.rotate(-.25);
@@ -269,10 +269,10 @@ function draw(){const sky=g.createLinearGradient(0,0,0,440);sky.addColorStop(0,'
  const things=[];
  for(const e of extras)if(!rug(e)){const q=mid(e.c);things.push({d:q.x+q.y,f(){const[X,Y]=P(q.x,q.y);O(X,Y+2,22,10,e===picked?'#e4577a88':'#0002');furn(cat[e.t],q.x,q.y)}})}
  for(let c=0;c<W*H;c++)if(!TOWN&&house[c]==='#'){const x=c%W*40+20,y=(c/W|0)*40+20;things.push({d:x+y,f(){box(x,y,40,40,46,'#f4e6d3')}})}
- for(const i of TOWN?[]:items)things.push({d:i.x+i.y,f(){const[X,Y]=P(i.x,i.y);O(X,Y+2,28,13,i===picked?'#e4577a88':'#0002');g.save();
+ for(const i of NOITEMS?[]:items)things.push({d:i.x+i.y,f(){const[X,Y]=P(i.x,i.y);O(X,Y+2,28,13,i===picked?'#e4577a88':'#0002');g.save();
    if([me,...others].some(q=>q.a===i.k))g.translate(0,Math.sin(performance.now()/90)*1.5);solid[i.k](i.x,i.y);g.restore();label(i.n,X,Y+30)}});
  for(const p of[me,...others])things.push({d:p.x+p.y+1,f(){const[X,Y]=P(p.x,p.y);g.save();g.translate(X-p.x,Y-17-p.y);person(p,p===me);g.restore()}});
- if(TOWN)townThings(things);else{const q=mid(EXIT),[X,Y]=P(q.x,q.y);box(q.x,q.y,38,38,2,'#b5603c');label('🚪 ออกไปเมือง',X,Y+28)}
+ if(TOWN)townThings(things);else if(NOITEMS){if(typeof workThings==='function')workThings(things)}else{const q=mid(EXIT),[X,Y]=P(q.x,q.y);box(q.x,q.y,38,38,2,'#b5603c');label('🚪 ออกไปเมือง',X,Y+28)}
  things.sort((a,b)=>a.d-b.d).forEach(t=>t.f());
  const h=hour(),n=night(h);if(n){g.fillStyle=`rgba(14,20,62,${n})`;g.save();g.setTransform(1,0,0,1,0,0);g.fillRect(0,0,640,560);g.restore();g.save();g.globalCompositeOperation='lighter';
   for(const e of extras)if(cat[e.t].t==='lamp'){const q=mid(e.c),[X,Y]=P(q.x,q.y,50),r=g.createRadialGradient(X,Y,4,X,Y,90);r.addColorStop(0,`rgba(255,200,90,${n})`);r.addColorStop(1,'rgba(255,200,90,0)');g.fillStyle=r;g.fillRect(X-90,Y-90,180,180)}g.restore()}
@@ -315,7 +315,7 @@ requestAnimationFrame(loop);
  room=r;$('net').textContent='ออนไลน์';
  r.onPeers(change=>{
   others=change.peers.filter(q=>!q.sameTab&&q.presence.x!==undefined).map(q=>{const s=q.presence,id=q.peer;
-   const p={g:s.g==='m'?'m':'f',a:String(s.a||''),sid:String(s.id||''),name:String(s.name||'').slice(0,14),c:+s.c||0,x:+s.x||320,y:+s.y||230,say:String(s.say||'').slice(0,80),t:+s.t||0};
+   const p={col:/^#[0-9a-f]{6}$/i.test(s.col)?s.col:'',g:s.g==='m'?'m':'f',a:String(s.a||''),sid:String(s.id||''),name:String(s.name||'').slice(0,14),c:+s.c||0,x:+s.x||320,y:+s.y||230,say:String(s.say||'').slice(0,80),t:+s.t||0};
    const old=seen[id];if(!old||old.t!==p.t){p.at=old?performance.now():-1e9;if(old&&p.say)log(p.name||'ผู้เล่น',p.say)}else p.at=old.at;
    p.tx=p.x;p.ty=p.y;if(old){p.x=old.x;p.y=old.y;p.px=old.px;p.py=old.py}seen[id]=p;return p});
   $('net').textContent='ออนไลน์ เพื่อนในบ้าน '+others.length+' คน'});sync()})();
@@ -366,5 +366,6 @@ if(TOWN){const l=lots().find(l=>l.code===from);Object.assign(me,l?mid(l.door):{x
 setInterval(()=>{if(dest&&!path.length&&cell(me.x,me.y)===dest.c){const d=dest;dest=null;visit(d.code)}},200);
 show('play');$('status').textContent='แตะพื้นเพื่อเดิน แตะรูปเพื่อทำกิจกรรม';
 </script>
+<script src="jobs.js"></script>
 </body>
 </html>
