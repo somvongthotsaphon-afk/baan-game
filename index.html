@@ -20,6 +20,10 @@ select,input,button{font:inherit;color:var(--ink);background:var(--card);border:
 [hidden]{display:none!important}button{cursor:pointer;box-shadow:0 3px 0 var(--line)}button:active{transform:translateY(3px);box-shadow:none}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#send{background:var(--go);color:#fff;border-color:var(--go)}
 #msg{flex:1;min-width:0}
 #log{height:120px;overflow:auto;background:var(--card);border-radius:10px;padding:8px}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}.tabs button{padding:6px 2px;font-size:13px}.tabs i,.card i{display:block;font-style:normal;font-size:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;width:100%;max-height:300px;overflow:auto;padding-bottom:4px}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:13px;line-height:1.3;padding:6px}.card img{width:72px;height:80px}.card.poor{opacity:.45}
+.wide{width:100%}
 </style>
 </head>
 <body>
@@ -120,7 +124,7 @@ function showFriends(){watch(HOME);$('friends').textContent='';const here=pals.f
 showFriends();if(HERE!==HOME)$('tools').hidden=true;
 const shop=document.createElement('select');shop.setAttribute('aria-label','ร้านเฟอร์นิเจอร์');shop.add(new Option('🛒 ร้านเฟอร์นิเจอร์…',''));
 for(const k in groups){const o=document.createElement('optgroup');o.label=k;cat.forEach((f,n)=>{if(f.k===k)o.append(new Option(f.n+' '+f.price+'฿',n))});shop.append(o)}
-shop.onchange=()=>{if(shop.value==='')return;setTool('buy:'+shop.value);path=[];use=null;busy=0;$('status').textContent='แตะช่องว่างเพื่อวาง'+cat[shop.value].n+' แล้วกด “เดิน” เมื่อเสร็จ';shop.value=''};
+shop.onchange=()=>{if(shop.value==='')return;setTool('buy:'+shop.value);path=[];use=null;busy=0;$('status').textContent='แตะช่องว่างเพื่อวาง'+cat[shop.value].n+' แล้วกด “วางเสร็จแล้ว”';shop.value=''};
 const del=document.createElement('button');del.textContent='ขายคืนครึ่งราคา';del.dataset.t='del';del.onclick=()=>{setTool('del');$('status').textContent='แตะเฟอร์นิเจอร์ที่จะขาย'};$('tools').append(shop,del);
 function build(c){if(c<0)return;if(HERE!==HOME)return;if(!ready){$('status').textContent='กำลังโหลดบ้าน';return}
  const busyCell=[me,...others].some(q=>cell(q.x,q.y)===c);
@@ -304,6 +308,33 @@ requestAnimationFrame(loop);
    const old=seen[id];if(!old||old.t!==p.t){p.at=old?performance.now():-1e9;if(old&&p.say)log(p.name||'ผู้เล่น',p.say)}else p.at=old.at;
    p.tx=p.x;p.ty=p.y;if(old){p.x=old.x;p.y=old.y;p.px=old.px;p.py=old.py}seen[id]=p;return p});
   $('net').textContent='ออนไลน์ เพื่อนในบ้าน '+others.length+' คน'});sync()})();
+
+// ---- หน้าจอแบบแท็บ ----
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html)e.innerHTML=html;return e};
+function thumb(drawIt){g.clearRect(0,0,640,440);const[X,Y]=P(320,220);drawIt();const c=el('canvas');c.width=144;c.height=160;
+ c.getContext('2d').drawImage($('cv'),X-36,Y-62,72,80,0,0,144,160);const im=el('img');im.src=c.toDataURL();im.alt='';return im}
+function card(img,text,f){const b=el('button','card');b.append(img,el('span','',text));b.onclick=f;return b}
+const tabs=el('div','tabs'),panels={},tabBtn={};
+function show(id){for(const k in panels){panels[k].hidden=k!==id;tabBtn[k].setAttribute('aria-pressed',k===id)}setTool('walk')}
+for(const[id,icon,name]of[['play','🎮','เล่น'],['build','🔨','สร้าง'],['shop','🛒','ร้านค้า'],['pal','👫','เพื่อน'],['me','🙂','ตัวฉัน']]){
+ const b=el('button','',`<i>${icon}</i>${name}`);b.onclick=()=>show(id);tabBtn[id]=b;tabs.append(b);panels[id]=el('div','row')}
+$('status').before(tabs,...Object.values(panels));
+const acts=el('div','grid');items.forEach(it=>acts.append(card(thumb(()=>solid[it.k](320,220)),it.n+(it.k==='job'?'<br>+30฿':it.cost?'<br>-'+it.cost+'฿':''),()=>go(it))));
+$('acts').remove();$('auto').classList.add('wide');panels.play.append($('auto').parentNode,acts);$('auto').parentNode.classList.add('wide');
+const toolIcon={walk:'🚶',  '#':'🧱','.':'🧹','1':'🟦','2':'🟪','3':'🟩',move:'✋',del:'💰'};
+for(const b of $('tools').querySelectorAll('button')){b.className='card';b.innerHTML=`<i>${toolIcon[b.dataset.t]}</i>${b.textContent}`}
+shop.hidden=true;$('tools').className='grid';panels.build.append($('tools'));
+const chips=el('div','row wide'),goods=el('div','grid'),done=el('button','wide','✅ วางเสร็จแล้ว');done.onclick=()=>setTool('walk');
+const pics=cat.map(f=>thumb(()=>furn(f,320,220)));
+function category(k){for(const b of chips.children)b.setAttribute('aria-pressed',b.textContent===k);goods.textContent='';
+ cat.forEach((f,n)=>{if(f.k!==k)return;const c=card(pics[n],f.n+'<br><b>'+f.price+'฿</b>',()=>{shop.value=n;shop.onchange();$('cv').scrollIntoView({block:'nearest',behavior:'smooth'})});c.dataset.price=f.price;goods.append(c)});prices()}
+const prices=()=>{for(const c of goods.children)c.classList.toggle('poor',money<+c.dataset.price)};setInterval(prices,500);
+for(const k in groups){const b=el('button','',k);b.onclick=()=>category(k);chips.append(b)}
+panels.shop.append(chips,goods,done);category(Object.keys(groups)[0]);
+panels.pal.append($('friends'));panels.me.append($('name').parentNode);$('name').parentNode.classList.add('wide');$('needs').before($('money'));
+const needIcon={hunger:'🍔',energy:'⚡',clean:'🫧',fun:'🎈',social:'💬'};for(const k in needs)$(k).before(needIcon[k]+' ');
+if(HERE!==HOME)tabBtn.build.hidden=tabBtn.shop.hidden=true;
+show('play');$('status').textContent='แตะพื้นเพื่อเดิน แตะรูปเพื่อทำกิจกรรม';
 </script>
 </body>
 </html>
