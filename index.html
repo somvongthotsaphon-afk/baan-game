@@ -109,19 +109,20 @@ function showFriends(){watch(HOME);$('friends').textContent='';const here=pals.f
  for(const f of pals){watch(f.code);if(f.code!==HERE)btn((online[f.code]?'🟢 ':'⚪ ')+'ไปหา'+f.name+(online[f.code]?' (ออนไลน์)':' (ออฟไลน์)'),()=>visit(f.code))}
  if(here)btn('ลบออกจากรายชื่อ',()=>{pals=pals.filter(f=>f!==here);keep()})}
 showFriends();if(HERE!==HOME)$('tools').hidden=true;
-function build(c){if(HERE!==HOME)return;if(!ready){$('status').textContent='กำลังโหลดบ้าน รอสักครู่';return}
+function build(c){if(c<0)return;if(HERE!==HOME)return;if(!ready){$('status').textContent='กำลังโหลดบ้าน รอสักครู่';return}
  if(tool==='move'){const it=itemAt(c);if(it){picked=it;$('status').textContent='เลือก'+it.n+'แล้ว แตะช่องว่าง'}else if(picked&&house[c]!=='#'){Object.assign(picked,mid(c));picked=null;save()}return}
  if(house[c]===tool)return;
  if(tool==='#'&&(itemAt(c)||[me,...others].some(q=>cell(q.x,q.y)===c)))return;
  const cost=tool==='#'?2:tool==='.'?0:1;if(money<cost){$('status').textContent='เงินไม่พอ ไปทำงานก่อน';return}
  money-=cost;house=house.slice(0,c)+tool+house.slice(c+1);save()}
 for(const it of items){const b=document.createElement('button');b.textContent=it.i+' '+it.n;b.onclick=()=>go(it);$('acts').append(b)}
-const at=e=>{const r=$('cv').getBoundingClientRect();return cell((e.clientX-r.left)*640/r.width,(e.clientY-r.top)*440/r.height)};
+const at=e=>{const[X,Y]=mouse(e),u=(X-OX)/S,v=(Y-OY)*2/S,x=(u+v)/2,y=(v-u)/2;return x<0||y<0||x>=640||y>=440?-1:cell(x,y)};
+const hitItem=e=>{const[X,Y]=mouse(e);return items.find(i=>{const q=P(i.x,i.y);return Math.abs(q[0]-X)<26&&Y>q[1]-52&&Y<q[1]+14})};
 let down=false;
 $('cv').onpointerdown=e=>{if(tool==='walk')return;down=tool!=='move';build(at(e))};
 $('cv').onpointermove=e=>{if(down)build(at(e))};
 window.onpointerup=window.onpointercancel=()=>down=false;
-$('cv').onclick=e=>{if(tool!=='walk'||offer(e))return;const c=at(e),it=itemAt(c);if(it)go(it);else if(house[c]!=='#')walk([c],null)};
+$('cv').onclick=e=>{if(tool!=='walk'||offer(e))return;const c=at(e),it=hitItem(e)||itemAt(c);if(it)go(it);else if(c>=0&&house[c]!=='#')walk([c],null)};
 $('name').oninput=()=>{me.name=$('name').value;sync()};
 const genderText=()=>{$('gender').textContent='เพศ: '+(me.g==='m'?'ชาย':'หญิง')};genderText();
 $('gender').onclick=()=>{me.g=me.g==='m'?'f':'m';genderText();sync()};
@@ -152,8 +153,8 @@ if(window.SB){fr=SB.channel('friend-inbox');const on=(e,f)=>fr.on('broadcast',{e
  on('ack',m=>{if(accepted[m.from]){delete accepted[m.from];addPal(m)}});
  on('no',m=>{if(pending[m.from]){delete pending[m.from];$('status').textContent=String(m.name).slice(0,14)+' ยังไม่รับคำขอ'}});
  fr.subscribe()}
-function offer(e){const r=$('cv').getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*440/r.height;
- const q=others.find(o=>o.sid&&Math.abs(o.x-x)<24&&y>o.y-48&&y<o.y+48);if(!q)return false;
+function offer(e){const[x,y]=mouse(e);
+ const q=others.find(o=>{const s=P(o.x,o.y);return o.sid&&Math.abs(s[0]-x)<22&&y>s[1]-68&&y<s[1]+8});if(!q)return false;
  ask('เพิ่ม '+(q.name||'ผู้เล่น')+' เป็นเพื่อน?',[['ส่งคำขอ',()=>{pending[q.sid]=1;post('req',q.sid);$('status').textContent='ส่งคำขอแล้ว รอคำตอบ'}],['ยกเลิก']]);return true}
 $('cv').oncontextmenu=e=>{e.preventDefault();offer(e)};
 function person(p,mine){const moved=p.px!==undefined&&Math.hypot(p.x-p.px,p.y-p.py)>.3;p.px=p.x;p.py=p.y;
@@ -183,17 +184,31 @@ function person(p,mine){const moved=p.px!==undefined&&Math.hypot(p.x-p.px,p.y-p.
  label(p.name||(mine?'คุณ':'ผู้เล่น'),p.x,p.y+43);
  if(p.say&&T-p.at<6000){g.font='20px Mali,sans-serif';const w=Math.min(g.measureText(p.say).width+22,440),x=Math.max(w/2,Math.min(640-w/2,p.x)),y=Math.max(4,p.y-92);
   R(x-w/2,y,w,32,'#fff',12);g.fillStyle='#1d3a40';g.textAlign='center';g.fillText(p.say,x,y+22,420)}}
-function draw(){for(let c=0;c<W*H;c++){const cx=c%W,cy=c/W|0,x=cx*40,y=cy*40,t=house[c]==='#'?'.':house[c];
-  R(x,y,40,40,floors[t]||floors['.'],0);
-  if(t==='.'){R(x,y+19,40,1,'#0001',0);R(x,y+39,40,1,'#0002',0);R(x+(cx*17+cy*11)%34,y,1,19,'#0002',0)}
-  else if((cx+cy)%2)R(x,y,40,40,'#ffffff40',0);
-  if(tool!=='walk'){g.strokeStyle='#0003';g.strokeRect(x,y,40,40)}}
- for(let c=0;c<W*H;c++)if(house[c]==='#'){const x=c%W*40,y=(c/W|0)*40,below=house[c+W]==='#';
-  R(x,y+40,40,below?0:7,'#0002',0);R(x,y,40,40,'#f4e6d3',0);if(!below)R(x,y+24,40,16,'#b98f77',0);R(x,y,40,5,'#fff9',0)}
- const things=[...items.map(i=>({y:i.y,f(){g.save();g.translate(i.x,i.y);g.scale(1.35,1.35);O(0,19,24,6,'#0002');if([me,...others].some(q=>q.a===i.k))g.rotate(Math.sin(performance.now()/110)*.06);art[i.k]();g.restore();label(i.n,i.x,i.y+42);
-   if(i===picked){g.strokeStyle='#e4577a';g.lineWidth=4;g.strokeRect(i.x-26,i.y-34,52,56);g.lineWidth=1}}})),
-  ...others.map(p=>({y:p.y,f(){person(p,false)}})),{y:me.y,f(){person(me,true)}}];
- things.sort((a,b)=>a.y-b.y).forEach(t=>t.f())}
+const S=.59,OX=262,OY=96,P=(x,y,z=0)=>[(x-y)*S+OX,(x+y)*S/2+OY-z];
+const mouse=e=>{const r=$('cv').getBoundingClientRect();return[(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*440/r.height]};
+function poly(pts,c){g.fillStyle=c;g.beginPath();pts.forEach((q,n)=>n?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fill()}
+// กล่อง 3 มิติ: กึ่งกลาง x,y กว้าง w ลึก d สูง h ลอยจากพื้น z
+function box(x,y,w,d,h,c,z=0){const a=x-w/2,b=y-d/2,e=x+w/2,f=y+d/2,t=z+h;
+ const L=[P(a,f,z),P(e,f,z),P(e,f,t),P(a,f,t)],R_=[P(e,b,z),P(e,f,z),P(e,f,t),P(e,b,t)];
+ poly(L,c);poly(L,'#0002');poly(R_,c);poly(R_,'#0004');poly([P(a,b,t),P(e,b,t),P(e,f,t),P(a,f,t)],c)}
+const solid={
+ hunger(x,y){box(x,y,32,32,60,'#e4f4f1');box(x+17,y+6,2,4,18,'#5d8a86',32);box(x+17,y+6,2,4,16,'#5d8a86',8)},
+ energy(x,y){box(x,y,62,44,12,'#8a5a3c');box(x-28,y,6,44,34,'#8a5a3c');box(x+2,y,54,40,9,'#fff8ee',12);box(x+10,y,36,41,4,'#6d8fd6',21);box(x-17,y,14,28,6,'#fff',21)},
+ clean(x,y){box(x,y,40,40,8,'#f7fbfd');box(x,y,30,30,1,'#8fd3ea',8);box(x-17,y-17,4,4,62,'#8796a0',8);box(x-10,y-10,14,14,4,'#8796a0',66)},
+ fun(x,y){box(x,y,44,20,14,'#a8714d');box(x,y,42,7,30,'#26333d',16);poly([P(x-18,y+4,20),P(x+18,y+4,20),P(x+18,y+4,42),P(x-18,y+4,42)],Math.sin(performance.now()/600)>0?'#59c3c3':'#6bb7d6')},
+ job(x,y){for(const dx of[-19,19])box(x+dx,y,4,20,20,'#8a5a3c');box(x,y,48,28,5,'#b9784f',20);box(x,y-6,24,4,18,'#3c4a57',28);poly([P(x-10,y-4,31),P(x+10,y-4,31),P(x+10,y-4,44),P(x-10,y-4,44)],'#bfe6ff')}};
+function draw(){const sky=g.createLinearGradient(0,0,0,440);sky.addColorStop(0,'#bfe3f2');sky.addColorStop(1,'#e8f3ef');g.fillStyle=sky;g.fillRect(0,0,640,440);
+ poly([P(0,440),P(640,440),P(640,440,-14),P(0,440,-14)],'#8a6a4a');poly([P(640,0),P(640,440),P(640,440,-14),P(640,0,-14)],'#6f5238');
+ for(let c=0;c<W*H;c++){const x=c%W*40,y=(c/W|0)*40,t=house[c]==='#'?'.':house[c],q=[P(x,y),P(x+40,y),P(x+40,y+40),P(x,y+40)];
+  poly(q,floors[t]||floors['.']);if((c%W+(c/W|0))%2)poly(q,t==='.'?'#0000000c':'#ffffff40');if(tool!=='walk'){g.strokeStyle='#0004';g.stroke()}}
+ if(floors['.']!=='#a8d488'){poly([P(0,0),P(640,0),P(640,0,80),P(0,0,80)],'#f4e6d3');poly([P(0,0),P(0,440),P(0,440,80),P(0,0,80)],'#e3cfb8');
+  for(const x of[150,430])poly([P(x,0,26),P(x+70,0,26),P(x+70,0,62),P(x,0,62)],'#9fd4ef');poly([P(0,160,26),P(0,240,26),P(0,240,62),P(0,160,62)],'#8cc4e0')}
+ const things=[];
+ for(let c=0;c<W*H;c++)if(house[c]==='#'){const x=c%W*40+20,y=(c/W|0)*40+20;things.push({d:x+y,f(){box(x,y,40,40,46,'#f4e6d3')}})}
+ for(const i of items)things.push({d:i.x+i.y,f(){const[X,Y]=P(i.x,i.y);O(X,Y+2,28,13,i===picked?'#e4577a88':'#0002');g.save();
+   if([me,...others].some(q=>q.a===i.k))g.translate(0,Math.sin(performance.now()/90)*1.5);solid[i.k](i.x,i.y);g.restore();label(i.n,X,Y+30)}});
+ for(const p of[me,...others])things.push({d:p.x+p.y+1,f(){const[X,Y]=P(p.x,p.y);g.save();g.translate(X-p.x,Y-17-p.y);person(p,p===me);g.restore()}});
+ things.sort((a,b)=>a.d-b.d).forEach(t=>t.f())}
 let auto=false,wait=1;const skip={};
 $('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-pressed',auto);$('auto').textContent='ใช้ชีวิตเอง: '+(auto?'เปิด':'ปิด');if(auto){setTool('walk');wait=0}};
 function think(){const v=k=>needs[k][1],now=performance.now(),open=k=>!(skip[k]>now);
