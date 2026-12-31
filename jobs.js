@@ -75,3 +75,18 @@ setInterval(()=>{const j=myJob();me.col=j&&WORKPLACE===j.pl?j.col:'';
    needs.energy[1]=Math.max(0,needs.energy[1]-8);needs.hunger[1]=Math.max(0,needs.hunger[1]-5);task=null;msg(l>before?'🎉 เลื่อนตำแหน่งเป็น '+title(j,l):'ทำงานเสร็จ ได้ '+pay+'฿');render()}}},200);
 const oldPerson=person;person=(p,mine)=>{if(mine&&task){const keep=p.a;p.a=POSE[job.done%3];oldPerson(p,mine);p.a=keep}else oldPerson(p,mine)};
 render();
+// ---- ปุ่มเดิน (กดค้าง) ----
+const pad=el('div','wide');pad.style.cssText='display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+let dir=null,prev=0;
+function step(now){if(!dir)return;const dt=Math.min((now-prev)/1000,.05);prev=now;
+ const from=cell(me.x,me.y),solidAt=(x,y)=>{if(x<0||y<0||x>=W*40||y>=H*40)return true;const c=cell(x,y);return c!==from&&(house[c]==='#'||!!block(c))};
+ const x=me.x+dir[0]*150*dt,y=me.y+dir[1]*150*dt;if(!solidAt(x,me.y))me.x=x;if(!solidAt(me.x,y))me.y=y;
+ const c=cell(me.x,me.y);if(c!==from){ // ก้าวเข้าประตู
+  if(!TOWN&&c===EXIT){dir=null;return visit('plaza-main')}
+  if(TOWN){const l=[...spots,...lots()].find(l=>l.door===c);if(l){dir=null;return visit(l.code)}}}
+ requestAnimationFrame(step)}
+for(const[t,d,col,row,label_]of[['⬆️',[-1,-1],2,1,'ขึ้น'],['⬅️',[-1,1],1,2,'ซ้าย'],['➡️',[1,-1],3,2,'ขวา'],['⬇️',[1,1],2,2,'ลง']]){
+ const b=el('button','',t);b.setAttribute('aria-label','เดิน'+label_);b.style.cssText=`grid-column:${col};grid-row:${row};font-size:26px;height:56px;touch-action:none`;
+ b.onpointerdown=e=>{e.preventDefault();setTool('walk');path=[];use=null;busy=0;dest=null;const moving=dir;dir=d.map(v=>v*.707);if(!moving){prev=performance.now();requestAnimationFrame(step)}};
+ b.onpointerup=b.onpointerleave=b.onpointercancel=()=>dir=null;b.oncontextmenu=e=>e.preventDefault();pad.append(b)}
+$('cv').after(pad);window.addEventListener('blur',()=>dir=null);
