@@ -160,7 +160,7 @@ $('color').onclick=()=>{me.c=(me.c+1)%colors.length;sync()};
 function log(who,text){const p=document.createElement('div');p.textContent=who+': '+text;$('log').append(p);$('log').scrollTop=1e9}
 function say(){const v=$('msg').value.trim();if(!v)return;me.say=v;me.t=Date.now();me.at=performance.now();$('msg').value='';log(me.name||'ฉัน',v);needs.social[1]=Math.min(100,needs.social[1]+5);sync()}
 $('send').onclick=say;$('msg').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)say()};
-function sync(){if(room)Promise.resolve(room.presence({name:me.name,c:me.c,id:SID,g:me.g,a:me.a,col:me.col,hp:me.hp,x:Math.round(me.x),y:Math.round(me.y),say:me.say,t:me.t})).catch(()=>{})}
+function sync(){if(room)Promise.resolve(room.presence({name:me.name,c:me.c,id:SID,g:me.g,a:me.a,col:me.col,pt:me.pt,pn:me.pn,hp:me.hp,x:Math.round(me.x),y:Math.round(me.y),say:me.say,t:me.t})).catch(()=>{})}
 const R=(x,y,w,h,c,r=4)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},O=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()};
 const art={
  hunger(){R(-16,-30,32,48,'#dff3f0',7);R(-16,-11,32,2,'#8fb8b4');R(8,-24,3,10,'#5d8a86');R(8,-5,3,14,'#5d8a86');R(-11,-23,7,7,'#f08a6c')},
@@ -316,7 +316,7 @@ requestAnimationFrame(loop);
  room=r;$('net').textContent='ออนไลน์';
  r.onPeers(change=>{
   others=change.peers.filter(q=>!q.sameTab&&q.presence.x!==undefined).map(q=>{const s=q.presence,id=q.peer;
-   const p={hp:typeof s.hp==='number'?s.hp:100,col:/^#[0-9a-f]{6}$/i.test(s.col)?s.col:'',g:s.g==='m'?'m':'f',a:String(s.a||''),sid:String(s.id||''),name:String(s.name||'').slice(0,14),c:+s.c||0,x:+s.x||320,y:+s.y||230,say:String(s.say||'').slice(0,80),t:+s.t||0};
+   const p={pt:s.pt==='dog'||s.pt==='cat'?s.pt:'',pn:String(s.pn||'').slice(0,12),hp:typeof s.hp==='number'?s.hp:100,col:/^#[0-9a-f]{6}$/i.test(s.col)?s.col:'',g:s.g==='m'?'m':'f',a:String(s.a||''),sid:String(s.id||''),name:String(s.name||'').slice(0,14),c:+s.c||0,x:+s.x||320,y:+s.y||230,say:String(s.say||'').slice(0,80),t:+s.t||0};
    const old=seen[id];if(!old||old.t!==p.t){p.at=old?performance.now():-1e9;if(old&&p.say)log(p.name||'ผู้เล่น',p.say)}else p.at=old.at;
    p.tx=p.x;p.ty=p.y;if(old){p.x=old.x;p.y=old.y;p.px=old.px;p.py=old.py}seen[id]=p;return p});
   $('net').textContent='ออนไลน์ เพื่อนในบ้าน '+others.length+' คน'});sync()})();

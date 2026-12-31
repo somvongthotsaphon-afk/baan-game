@@ -96,6 +96,33 @@ fit();window.addEventListener('resize',fit);if(phone.matches)zoom=1.2;
 const wrap=el('div');wrap.style.position='relative';$('cv').before(wrap);wrap.append($('cv'),pad);
 pad.style.position='absolute';pad.style.right='10px';pad.style.bottom='14px';pad.style.width='auto';pad.style.gridTemplateColumns='repeat(3,52px)';pad.style.opacity='.85';
 for(const b of pad.children){b.style.height='50px';b.style.padding='0'}window.addEventListener('blur',()=>dir=null);
+// ---- สัตว์เลี้ยง: หมาและแมว ----
+const petPos=new Map();let loveAt=-1e9;if(me.ph===undefined)me.ph=80;
+function drawPet(type,x,y,moving){const dog=type==='dog',c=dog?'#c98b4e':'#8d939c',d=dog?'#8a5a32':'#5f6670',k=moving?Math.sin(performance.now()/70)*3:0;
+ O(x,y+2,17,6,'#0003');for(const[i,sg]of[[-11,1],[-5,-1],[4,-1],[10,1]])R(x+i,y-7+Math.max(k*sg,0),5,9,d,2);
+ O(x,y-11,16,10,c);
+ g.strokeStyle=c;g.lineWidth=dog?5:4;g.lineCap='round';g.beginPath();g.moveTo(x-14,y-13);g.quadraticCurveTo(x-24,y-18,x-(dog?22:17)+Math.sin(performance.now()/(dog?90:400))*4,y-28);g.stroke();g.lineWidth=1;g.lineCap='butt';
+ if(!dog)for(const i of[3,17])poly([[x+i,y-27],[x+i+2,y-40],[x+i+9,y-30]],c);
+ O(x+12,y-22,11,10,c);if(dog){O(x+2,y-21,4,9,d);O(x+22,y-21,4,9,d);O(x+13,y-18,6,4,'#f3dcc0')}
+ O(x+8,y-24,1.8,2.4,'#222');O(x+17,y-24,1.8,2.4,'#222');O(x+13,y-19,2,1.6,dog?'#222':'#e4577a')}
+function petOf(p,mine){const type=mine?me.pt:p.pt;if(type!=='dog'&&type!=='cat')return;const id=mine?SID:p.sid,wx=mine?me.x:p.x,wy=mine?me.y:p.y;
+ let q=petPos.get(id);const tx=wx-40,ty=wy+30;if(!q||Math.hypot(q.x-tx,q.y-ty)>300){q={x:tx,y:ty};petPos.set(id,q)}
+ const gap=Math.hypot(tx-q.x,ty-q.y);q.x+=(tx-q.x)*.06;q.y+=(ty-q.y)*.06;
+ const[ax,ay]=P(wx,wy),[bx,by]=P(q.x,q.y),x=p.x+bx-ax,y=p.y+17+by-ay;drawPet(type,x,y,gap>8);
+ const name=String((mine?me.pn:p.pn)||'').slice(0,12);if(name)label(name,x,y+18);
+ if(mine&&performance.now()-loveAt<1500)emoji('❤️',x,y-44-(performance.now()-loveAt)/60,20);else if(mine&&me.ph<25)emoji('🍖',x,y-44,20)}
+{const base=person;person=(p,mine)=>{base(p,mine);petOf(p,mine)}}
+const petBox=el('div','row');panels.pet=petBox;petBox.hidden=true;$('status').before(petBox);
+tabBtn.pet=el('button','','<i>🐾</i>สัตว์เลี้ยง');tabs.append(tabBtn.pet);
+const petInfo=el('b','wide'),petName=el('input','wide'),petBtns=el('div','row wide');petName.maxLength=12;petName.placeholder='ตั้งชื่อสัตว์เลี้ยง';petName.value=me.pn||'';petBox.append(petInfo,petName,petBtns);
+petName.oninput=()=>{me.pn=petName.value;sync()};
+const petAct=(t,f)=>{const b=el('button');b.textContent=t;b.onclick=()=>{f();petShow();sync()};petBtns.append(b);return b};
+function petShow(){petBtns.textContent='';petName.hidden=!me.pt;petInfo.textContent=me.pt?(me.pt==='dog'?'🐶 หมา':'🐱 แมว')+' · ความอิ่ม '+Math.round(me.ph)+'%':'เลือกสัตว์เลี้ยง (ฟรี)';
+ if(me.pt!=='dog')petAct('🐶 เลี้ยงหมา',()=>me.pt='dog');if(me.pt!=='cat')petAct('🐱 เลี้ยงแมว',()=>me.pt='cat');
+ if(me.pt){petAct('🍖 ให้อาหาร 10฿',()=>{if(money<10){$('status').textContent='เงินไม่พอ ไปทำงานก่อน';return}money-=10;me.ph=Math.min(100,me.ph+40);loveAt=performance.now()});
+  petAct('✋ ลูบ / เล่นด้วย',()=>{loveAt=performance.now();needs.fun[1]=Math.min(100,needs.fun[1]+8)});petAct('ฝากเลี้ยงก่อน',()=>me.pt='')}}
+tabBtn.pet.onclick=()=>{show('pet');petShow()};petShow();
+setInterval(()=>{if(me.pt)me.ph=Math.max(0,me.ph-.3)},1000);
 // ---- โหมดมือถือ: เต็มจอ ลากเพื่อเดิน ปุ่มไอคอนด้านขวา ----
 if(matchMedia('(pointer:coarse)').matches){
 const css=el('style');css.textContent=`body{overflow:hidden}main>h1,main>.row:first-child{display:none}
@@ -116,7 +143,7 @@ const close=el('button','wide','✖ ปิด');sheet.append(close,...Object.val
 let open='';const toggle=id=>{open=open===id?'':id;sheet.hidden=!open;if(!open){setTool('walk');return}
  if(id!=='chat')tabBtn[id].click();else setTool('walk');for(const k in panels)panels[k].hidden=k!==id;chat.hidden=id!=='chat'};
 close.onclick=()=>toggle(open);
-for(const[id,icon,name]of[['chat','💬','แชท'],['play','🎮','กิจกรรม'],['pal','👫','เพื่อน'],['me','🙂','ตัวฉัน'],['job','💼','อาชีพ'],['shop','🛒','ร้านค้า'],['build','🔨','สร้างบ้าน'],['map','🗺️','แผนที่']]){
+for(const[id,icon,name]of[['chat','💬','แชท'],['play','🎮','กิจกรรม'],['pal','👫','เพื่อน'],['me','🙂','ตัวฉัน'],['job','💼','อาชีพ'],['shop','🛒','ร้านค้า'],['pet','🐾','สัตว์เลี้ยง'],['build','🔨','สร้างบ้าน'],['map','🗺️','แผนที่']]){
  const b=el('button','',icon);b.setAttribute('aria-label',name);b.onclick=()=>id==='map'?zoom=zoom?0:1.1:toggle(id);if(!(tabBtn[id]&&tabBtn[id].hidden))side.append(b)}
 // จอยสติ๊ก: ลากนิ้วตรงไหนก็ได้บนจอ
 const stick=el('div','','<i></i>');stick.id='stick';stick.hidden=true;document.body.append(stick);let start=null,dragged=false;
