@@ -89,4 +89,10 @@ for(const[t,d,col,row,label_]of[['⬆️',[-1,-1],2,1,'ขึ้น'],['⬅️',
  const b=el('button','',t);b.setAttribute('aria-label','เดิน'+label_);b.style.cssText=`grid-column:${col};grid-row:${row};font-size:26px;height:56px;touch-action:none`;
  b.onpointerdown=e=>{e.preventDefault();setTool('walk');path=[];use=null;busy=0;dest=null;const moving=dir;dir=d.map(v=>v*.707);if(!moving){prev=performance.now();requestAnimationFrame(step)}};
  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>dir=null;b.oncontextmenu=e=>e.preventDefault();pad.append(b)}
-$('cv').after(pad);window.addEventListener('blur',()=>dir=null);
+// มือถือ: จอเกมทรงสูง ตัวหนังสือและตัวละครจึงใหญ่ขึ้น
+const phone=matchMedia('(max-width:600px)');
+const fit=()=>{const c=$('cv'),h=phone.matches?Math.round(420*Math.max(1,Math.min(1.55,innerHeight*.68/(innerWidth-16)))):560,w=phone.matches?420:640;if(c.width!==w||c.height!==h){c.width=w;c.height=h}};
+fit();window.addEventListener('resize',fit);if(phone.matches)zoom=1.2;
+const wrap=el('div');wrap.style.position='relative';$('cv').before(wrap);wrap.append($('cv'),pad);
+pad.style.position='absolute';pad.style.right='10px';pad.style.bottom='14px';pad.style.width='auto';pad.style.gridTemplateColumns='repeat(3,52px)';pad.style.opacity='.85';
+for(const b of pad.children){b.style.height='50px';b.style.padding='0'}window.addEventListener('blur',()=>dir=null);
