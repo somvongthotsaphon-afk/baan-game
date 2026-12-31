@@ -278,7 +278,7 @@ function draw(){const sky=g.createLinearGradient(0,0,0,$('cv').height);sky.addCo
  const h=hour(),n=night(h);if(n){g.fillStyle=`rgba(14,20,62,${n})`;g.save();g.setTransform(1,0,0,1,0,0);g.fillRect(0,0,$('cv').width,$('cv').height);g.restore();g.save();g.globalCompositeOperation='lighter';
   for(const e of extras)if(cat[e.t].t==='lamp'){const q=mid(e.c),[X,Y]=P(q.x,q.y,50),r=g.createRadialGradient(X,Y,4,X,Y,90);r.addColorStop(0,`rgba(255,200,90,${n})`);r.addColorStop(1,'rgba(255,200,90,0)');g.fillStyle=r;g.fillRect(X-90,Y-90,180,180)}g.restore()}
  g.setTransform(1,0,0,1,0,0);
- label((n>.25?'🌙 กลางคืน ':'☀️ กลางวัน ')+String(h|0).padStart(2,'0')+':00',80,28)}
+ label((n>.25?'🌙 กลางคืน ':'☀️ กลางวัน ')+String(h|0).padStart(2,'0')+':00',$('cv').width/2,28)}
 let auto=false,wait=1;const skip={};
 $('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-pressed',auto);$('auto').textContent='ใช้ชีวิตเอง: '+(auto?'เปิด':'ปิด');if(auto){setTool('walk');wait=0}};
 function think(){const v=k=>needs[k][1],now=performance.now(),open=k=>!(skip[k]>now);

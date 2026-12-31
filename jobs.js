@@ -96,3 +96,37 @@ fit();window.addEventListener('resize',fit);if(phone.matches)zoom=1.2;
 const wrap=el('div');wrap.style.position='relative';$('cv').before(wrap);wrap.append($('cv'),pad);
 pad.style.position='absolute';pad.style.right='10px';pad.style.bottom='14px';pad.style.width='auto';pad.style.gridTemplateColumns='repeat(3,52px)';pad.style.opacity='.85';
 for(const b of pad.children){b.style.height='50px';b.style.padding='0'}window.addEventListener('blur',()=>dir=null);
+// ---- โหมดมือถือ: เต็มจอ ลากเพื่อเดิน ปุ่มไอคอนด้านขวา ----
+if(matchMedia('(pointer:coarse)').matches){
+const css=el('style');css.textContent=`body{overflow:hidden}main>h1,main>.row:first-child{display:none}
+#game{position:fixed!important;inset:0;z-index:2}#game canvas{width:100%;height:100%;border:0;border-radius:0;box-shadow:none;touch-action:none!important}
+.hud{position:fixed;z-index:3}#top{top:calc(6px + env(safe-area-inset-top,0px));left:8px;max-width:calc(100% - 140px);display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#top>*{pointer-events:auto;align-self:flex-start;margin:0;background:var(--card);border-radius:10px;padding:2px 8px;font-size:12px;opacity:.92}#top #needs{display:flex;gap:4px}#needs .need{width:58px;flex:none;padding:0;min-width:0}
+#side{right:8px;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:56px 56px;gap:6px}#side button{height:56px;padding:0;font-size:26px;opacity:.9}
+#sheet{left:0;right:136px;bottom:0;max-height:52%;overflow:auto;background:var(--bg);border-radius:14px 14px 0 0;padding:8px;display:flex;flex-direction:column;gap:6px}
+@media(orientation:portrait){#side{grid-template-columns:52px;gap:5px}#side button{height:48px}#sheet{right:68px}}
+#stick{position:fixed;z-index:4;width:110px;height:110px;margin:-55px;border-radius:50%;border:3px solid #fff;background:#0003;pointer-events:none}#stick i{position:absolute;left:31px;top:31px;width:42px;height:42px;border-radius:50%;background:#fffd}`;
+css.textContent+=`#chips{flex-wrap:nowrap;overflow-x:auto}#chips button{flex:none}@media(max-height:500px){#sheet{max-height:72%}#sheet button{padding:4px 8px}#sheet .card img{width:50px;height:56px}#sheet .grid{max-height:none;overflow:visible}}`;chips.id='chips';document.head.append(css);
+const cv=$('cv');wrap.id='game';pad.hidden=true;pad.style.display='none';
+window.removeEventListener('resize',fit);const full=()=>{cv.width=innerWidth;cv.height=innerHeight};full();window.addEventListener('resize',full);zoom=1.1;
+const hud=id=>{const d=el('div','hud');d.id=id;document.body.append(d);return d},top=hud('top'),side=hud('side'),sheet=hud('sheet');sheet.hidden=true;
+top.append($('money'),$('net'),$('needs'),$('status'),$('ask'));
+const chat=el('div','row wide');const msgRow=$('msg').parentNode;msgRow.classList.add('wide');chat.append($('log'),msgRow);
+const close=el('button','wide','✖ ปิด');sheet.append(close,...Object.values(panels),chat);
+let open='';const toggle=id=>{open=open===id?'':id;sheet.hidden=!open;if(!open){setTool('walk');return}
+ if(id!=='chat')tabBtn[id].click();else setTool('walk');for(const k in panels)panels[k].hidden=k!==id;chat.hidden=id!=='chat'};
+close.onclick=()=>toggle(open);
+for(const[id,icon,name]of[['chat','💬','แชท'],['play','🎮','กิจกรรม'],['pal','👫','เพื่อน'],['me','🙂','ตัวฉัน'],['job','💼','อาชีพ'],['shop','🛒','ร้านค้า'],['build','🔨','สร้างบ้าน'],['map','🗺️','แผนที่']]){
+ const b=el('button','',icon);b.setAttribute('aria-label',name);b.onclick=()=>id==='map'?zoom=zoom?0:1.1:toggle(id);if(!(tabBtn[id]&&tabBtn[id].hidden))side.append(b)}
+// จอยสติ๊ก: ลากนิ้วตรงไหนก็ได้บนจอ
+const stick=el('div','','<i></i>');stick.id='stick';stick.hidden=true;document.body.append(stick);let start=null,dragged=false;
+cv.addEventListener('pointerdown',e=>{if(tool!=='walk'||start)return;start={x:e.clientX,y:e.clientY,id:e.pointerId};dragged=false;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!start||e.pointerId!==start.id)return;const sx=e.clientX-start.x,sy=e.clientY-start.y,d=Math.hypot(sx,sy);if(!dragged&&d<12)return;
+ if(!dragged){dragged=true;path=[];use=null;busy=0;dest=null;stick.style.left=start.x+'px';stick.style.top=start.y+'px';stick.hidden=false}
+ const k=Math.min(d,45)/(d||1);stick.firstChild.style.transform=`translate(${sx*k}px,${sy*k}px)`;
+ const u=sx,v=sy*2,x=(u+v)/2,y=(v-u)/2,n=Math.hypot(x,y)||1,m=Math.min(d/45,1),moving=dir;dir=[x/n*m,y/n*m];if(!moving){prev=performance.now();requestAnimationFrame(step)}});
+const end=e=>{if(!start||e.pointerId!==start.id)return;start=null;dir=null;stick.hidden=true};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+const tap=cv.onclick;cv.onclick=e=>{if(dragged){dragged=false;return}tap(e)};
+$('status').textContent='ลากนิ้วบนจอเพื่อเดิน แตะของเพื่อใช้';
+}
