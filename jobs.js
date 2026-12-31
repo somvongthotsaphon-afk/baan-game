@@ -44,20 +44,13 @@ function worker(t,j,x,y,doing){t.push({d:x+y,f(){const[X,Y]=P(x,y),p={x:X,y:Y-17
 // ---- ในสถานที่ทำงาน ----
 const station=i=>({x:140+(i%3)*320,y:130+Math.floor(i/3)*260});
 function workThings(t){const pl=PLACES[WORKPLACE],list=JOBS.filter(j=>j.pl===WORKPLACE);
- for(const j of list){const s=station(j.i);if(state(j)!=='work')continue;const doing=dutyNow(j);
-  t.push({d:s.x+s.y+30,f(){box(s.x+55,s.y-5,50,34,18,'#c9b8a4');const[X,Y]=P(s.x+55,s.y-5,30);emoji(pl[6],X,Y,28)}});
-  worker(t,j,s.x,s.y,doing);
-  const c={x:s.x+85,y:s.y+45};t.push({d:c.x+c.y,f(){const[X,Y]=P(c.x,c.y);person({x:X,y:Y-17,c:(j.i+2)%5,g:j.i%2?'f':'m',name:pl[5],say:'',a:''},false)}})}
+ for(const j of list){const s=station(j.i);t.push({d:s.x+s.y+30,f(){box(s.x+55,s.y-5,50,34,18,'#c9b8a4');const[X,Y]=P(s.x+55,s.y-5,30);emoji(pl[6],X,Y,28)}})}
  const q=mid(EXIT);t.push({d:q.x+q.y-40,f(){const[X,Y]=P(q.x,q.y);box(q.x,q.y,38,38,2,'#b5603c');label('🚪 ออกไปเมือง',X,Y+28)}})}
 if(WORKPLACE){floors['.']=PLACES[WORKPLACE][3];for(const b of $('friends').querySelectorAll('b'))b.textContent=PLACES[WORKPLACE][0];zoom=1.2}
 // ---- ในเมือง: อาคาร คนเดินไปทำงาน คนพักผ่อน ----
 const oldTown=townThings,oldLot=lotAt;
 townThings=t=>{oldTown(t);
- for(const s of spots){const pl=PLACES[s.pl];t.push({d:s.x+s.y,f(){box(s.x,s.y,76,76,44,pl[2]);box(s.x,s.y,84,84,7,'#f4f4f4',44);box(s.x,s.y+39,18,2,26,'#4a3b32');const[X,Y]=P(s.x,s.y,62);emoji(pl[1],X,Y,28);label(s.name,X,Y+18)}})}
- const T=hour();
- JOBS.forEach((j,n)=>{const st=state(j);if(st==='work'||st==='sleep')return;const s=spots[pk.indexOf(j.pl)],door=mid(s.door),home={x:60+(n*137)%840,y:(n%2?520:200)+(n%3)*12};
-  const walk=(a,b)=>{const k=T%1,x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;worker(t,j,x,y,'')};
-  if(st==='go')walk(home,door);else if(st==='back')walk(door,home);else worker(t,j,300+(n*89)%340,250+(n*53)%240,'')})};
+ for(const s of spots){const pl=PLACES[s.pl];t.push({d:s.x+s.y,f(){box(s.x,s.y,76,76,44,pl[2]);box(s.x,s.y,84,84,7,'#f4f4f4',44);box(s.x,s.y+39,18,2,26,'#4a3b32');const[X,Y]=P(s.x,s.y,62);emoji(pl[1],X,Y,28);label(s.name,X,Y+18)}})}};
 lotAt=e=>{if(!TOWN)return;const[X,Y]=mouse(e),s=spots.find(s=>{const q=P(s.x,s.y,30);return Math.abs(q[0]-X)<42&&Math.abs(q[1]-Y)<40});return s||oldLot(e)};
 if(TOWN){trees.length=0;const a=[...house];for(let y=6;y<11;y++)for(let x=0;x<W;x++)if(x<8||x>=16)a[y*W+x]='.';for(const s of spots)for(const i of[0,1])for(const j of[0,1])a[(s.row+j)*W+s.col+i]='#';house=a.join('');
  const s=spots.find(s=>s.code===(typeof from==='string'?from:''));if(s)Object.assign(me,mid(s.door))}
