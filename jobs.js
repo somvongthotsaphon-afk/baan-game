@@ -1,6 +1,6 @@
 // ระบบอาชีพ: สถานที่ทำงาน ตารางเวลา NPC และงานของผู้เล่น
 // สถานที่: ชื่อ,ไอคอน,สีอาคาร,สีพื้น,กะเริ่ม(คั่น /),ลูกค้า,อุปกรณ์
-const PLACES={hos:['โรงพยาบาล','🏥','#e8eef2','#dcebf0','7/15/23','คนไข้','🛏️'],police:['สถานีตำรวจ','🚓','#4a6fa5','#cfd6e0','6/14/22','ผู้แจ้งเหตุ','🗄️'],
+const PLACES={arena:['สนามรบ','⚔️','#8a2f2f','#d9a679','0','',''],hos:['โรงพยาบาล','🏥','#e8eef2','#dcebf0','7/15/23','คนไข้','🛏️'],police:['สถานีตำรวจ','🚓','#4a6fa5','#cfd6e0','6/14/22','ผู้แจ้งเหตุ','🗄️'],
 fire:['สถานีดับเพลิง','🚒','#c8453a','#d9cfc8','7/19','ผู้ประสบภัย','🚒'],rest:['ร้านอาหาร','🍽️','#e59b26','#ead2b0','9/14','ลูกค้า','🍳'],
 school:['โรงเรียน','🏫','#e4c04f','#e3d6b0','8','นักเรียน','📋'],office:['สำนักงาน','🏢','#8796a0','#c9d1d6','9','ลูกค้า','🖥️'],
 garage:['อู่ซ่อมรถ','🔧','#6b5b52','#b9b4ac','8','ลูกค้า','🚗'],hotel:['โรงแรม','🏨','#8a63c9','#ddd0e8','6/14/22','แขก','🛎️'],
@@ -28,7 +28,7 @@ const NEED=[0,5,12,22,35],level=x=>NEED.filter(v=>x>=v).length-1;
 function state(j){const t=(hour()-j.start+24)%24; // ชั่วโมงนับจากเข้างาน (กะ 8 ชม.)
  if(t<8)return Math.floor(t)===3+j.i%2?'lunch':'work';
  if(t>=23)return'go';if(t<9)return'back';return t<13?'free':'sleep'}
-const WORKPLACE=HERE.startsWith('work-')?HERE.slice(5):null,pk=Object.keys(PLACES);
+const WORKPLACE=HERE.startsWith('work-')?HERE.slice(5):null,pk=Object.keys(PLACES).filter(k=>k!=='arena');
 const spot=n=>{const col=[0,3,6,16,19,22][n%6],row=n<6?6:9;return{pl:pk[n],col,row,x:(col+1)*40,y:(row+1)*40,door:(row+2)*W+col,code:'work-'+pk[n],name:PLACES[pk[n]][0]}};
 const spots=pk.map((_,n)=>spot(n));
 let job=null;try{job=JSON.parse(localStorage.getItem('baanJob'))}catch(e){}
@@ -130,3 +130,40 @@ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 const tap=cv.onclick;cv.onclick=e=>{if(dragged){dragged=false;return}tap(e)};
 $('status').textContent='ลากนิ้วบนจอเพื่อเดิน แตะของเพื่อใช้';
 }
+
+// ---- WASD / ลูกศร (ใช้ตำแหน่งปุ่ม จึงใช้ได้แม้แป้นภาษาไทย) ----
+const KEYS={KeyW:[-1,-1],ArrowUp:[-1,-1],KeyS:[1,1],ArrowDown:[1,1],KeyA:[-1,1],ArrowLeft:[-1,1],KeyD:[1,-1],ArrowRight:[1,-1]},held=new Set();
+const typing=()=>/INPUT|SELECT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName);
+function steer(){let x=0,y=0;for(const k of held){x+=KEYS[k][0];y+=KEYS[k][1]}const n=Math.hypot(x,y),moving=dir;dir=n?[x/n,y/n]:null;
+ if(dir&&!moving){setTool('walk');path=[];use=null;busy=0;dest=null;prev=performance.now();requestAnimationFrame(step)}}
+addEventListener('keydown',e=>{if(typing()||e.ctrlKey||e.metaKey)return;if(KEYS[e.code]){e.preventDefault();held.add(e.code);steer()}
+ else if(ARENA&&(e.code==='Space'||e.code==='KeyF')){e.preventDefault();if(!e.repeat)slap()}});
+addEventListener('keyup',e=>{if(held.delete(e.code))steer()});addEventListener('blur',()=>{held.clear();dir=null});
+// ---- สนามรบ: ตบได้เฉพาะในนี้ ----
+const ARENA=HERE==='work-arena';let fight=null,lastSlap=0,hurtAt=0;const hits={};me.hp=100;
+const goArena=el('button','','⚔️ ไปสนามรบ');goArena.onclick=()=>visit('work-arena');if(!ARENA)panels.pal.append(goArena);
+function onSlap(m){if(!m||typeof m.to!=='string')return;hits[m.to]=performance.now();
+ if(m.to!==SID||me.hp<=0||performance.now()-hurtAt<600)return;
+ const a=others.find(o=>o.sid===m.from);if(!a||Math.hypot(a.x-me.x,a.y-me.y)>130)return; // คนตบต้องอยู่ใกล้จริง
+ hurtAt=performance.now();me.hp-=20;path=[];
+ const dx=me.x-a.x,dy=me.y-a.y,n=Math.hypot(dx,dy)||1;me.x=Math.max(20,Math.min(W*40-20,me.x+dx/n*40));me.y=Math.max(20,Math.min(H*40-20,me.y+dy/n*40));
+ if(me.hp<=0){me.hp=0;$('status').textContent='โดนตบจนมึน! พัก 3 วินาที';dir=null;held.clear();setTimeout(()=>{me.hp=100;Object.assign(me,{x:500,y:360});sync()},3000)}sync()}
+function slap(){const now=performance.now();if(!ARENA||me.hp<=0||now-lastSlap<700)return;lastSlap=now;
+ const near=others.filter(o=>o.sid&&Math.hypot(o.x-me.x,o.y-me.y)<90).sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
+ if(!near){$('status').textContent='เดินเข้าไปใกล้คู่ต่อสู้ก่อน';return}
+ const m={to:near.sid,from:SID};onSlap(m);if(fight)fight.send({type:'broadcast',event:'slap',payload:m})}
+if(ARENA){Object.assign(me,{x:380+Math.random()*240,y:280+Math.random()*160});
+ if(window.SB){fight=SB.channel('arena-fight');fight.on('broadcast',{event:'slap'},({payload})=>onSlap(payload));fight.subscribe()}
+ const b=el('button','','✋ ตบ');b.id='slap';b.style.cssText='position:absolute;left:14px;bottom:18px;width:84px;height:84px;border-radius:50%;font-size:20px;background:var(--go);color:#fff;touch-action:none';
+ b.onpointerdown=e=>{e.preventDefault();slap()};wrap.append(b);
+ const base=person;person=(p,mine)=>{base(p,mine);const hp=Math.max(0,Math.min(100,p.hp??100));
+  R(p.x-22,p.y-55,44,7,'#0007');if(hp)R(p.x-21,p.y-54,42*hp/100,5,hp>40?'#4cd964':'#ff5a4e');
+  if(performance.now()-(hits[mine?SID:p.sid]||-1e9)<500){emoji('💥',p.x+18,p.y-22,30);label('เพี๊ยะ!',p.x,p.y-66)}};
+ $('status').textContent='สนามรบ: เดินเข้าใกล้แล้วกด ✋ ตบ (คอม: Space หรือ F)'}
+// ---- มือถือ: แนวนอน และปุ่มสนามรบ ----
+if(matchMedia('(pointer:coarse)').matches){
+ const x=el('button','',ARENA?'🏙️':'⚔️');x.setAttribute('aria-label',ARENA?'ออกไปเมือง':'สนามรบ');x.onclick=()=>visit(ARENA?'plaza-main':'work-arena');$('side').append(x);
+ const st=el('style');st.textContent='#rotate{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:var(--bg);text-align:center;padding:24px;font-size:20px}@media(orientation:portrait){#rotate:not([hidden]){display:flex}}';
+ const r=el('div','','<div style="font-size:64px">📱↪️</div><b>หมุนมือถือเป็นแนวนอน</b>');r.id='rotate';
+ const full=el('button','','เต็มจอแนวนอน');full.onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){full.textContent='เครื่องนี้ล็อกให้ไม่ได้ กรุณาหมุนเอง'}};
+ const skip=el('button','','เล่นแนวตั้งไปก่อน');skip.onclick=()=>r.hidden=true;r.append(full,skip);document.head.append(st);document.body.append(r)}
